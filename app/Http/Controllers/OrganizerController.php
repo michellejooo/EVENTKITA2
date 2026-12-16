@@ -13,6 +13,8 @@ use App\Models\Venue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -27,13 +29,23 @@ class OrganizerController extends Controller
             ->latest()
             ->get();
 
-        $events = Event::where('organizer_id', $user->id)
+        $events = Event::with(['category', 'venue', 'proposal'])
+            ->where('organizer_id', $user->id)
             ->latest()
             ->get();
+
+        $categories = Category::where('status', 'active')->get();
+        $venues = Venue::where('status', 'available')->get();
 
         $totalQuota = $events->sum('quota');
         $totalRegistrations = $events->sum('registration_count');
         $quotaPercentage = $totalQuota > 0 ? min(100, round(($totalRegistrations / $totalQuota) * 100)) : 0;
+
+        $totalRevenue = Schema::hasColumn('registrations', 'amount_paid')
+            ? Registration::whereIn('event_id', $events->pluck('id'))
+                ->where('status', '!=', 'cancelled')
+                ->sum('amount_paid')
+            : 0;
 
         $stats = [
             'total_proposals' => $proposals->count(),
@@ -44,17 +56,32 @@ class OrganizerController extends Controller
             'total_quota' => $totalQuota,
             'quota_percentage' => $quotaPercentage,
             'reports_count' => ActivityReport::where('organizer_id', $user->id)->count(),
+            'total_revenue' => $totalRevenue,
         ];
 
         $recentRegistrations = Registration::with(['user', 'event'])
             ->whereIn('event_id', $events->pluck('id'))
-            ->latest('registered_at')
+            ->latest()
             ->take(5)
             ->get();
 
         $latestProposals = $proposals->take(5);
 
-        return view('organizer.dashboard', compact('user', 'stats', 'events', 'recentRegistrations', 'latestProposals'));
+        $notifications = Schema::hasTable('app_notifications')
+            ? DB::table('app_notifications')->where('user_id', $user->id)->orderByDesc('id')->limit(5)->get()
+            : collect();
+
+        return view('organizer.dashboard', compact(
+            'user',
+            'stats',
+            'events',
+            'categories',
+            'venues',
+            'recentRegistrations',
+            'latestProposals',
+            'notifications',
+            'totalRevenue'
+        ));
     }
 
     // --- PROPOSALS ---
@@ -108,10 +135,24 @@ class OrganizerController extends Controller
             'entity_id' => $proposal->id,
         ]);
 
+        if (Schema::hasTable('app_notifications')) {
+            $admins = DB::table('users')->where('role', 'admin')->pluck('id');
+            foreach ($admins as $adminId) {
+                DB::table('app_notifications')->insert([
+                    'user_id' => $adminId,
+                    'title' => 'Proposal Baru Masuk',
+                    'message' => (Auth::user()->organization ?? Auth::user()->name) . " mengajukan proposal \"{$proposal->event_title}\".",
+                    'is_read' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
         return redirect()->route('organizer.proposals')->with('success', 'Proposal kegiatan berhasil diajukan dan sedang menunggu review Administrator.');
     }
 
-    // --- EVENTS ---
+    // --- EVENTS & PROPOSAL TERPADU ---
     public function events(): View
     {
         $events = Event::with(['category', 'venue', 'proposal'])
@@ -146,7 +187,7 @@ class OrganizerController extends Controller
     public function storeEvent(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'proposal_id' => ['required', 'exists:proposals,id'],
+            'proposal_id' => ['nullable', 'exists:proposals,id'],
             'title' => ['required', 'string', 'max:255'],
             'category_id' => ['required', 'exists:categories,id'],
             'venue_id' => ['required', 'exists:venues,id'],
@@ -154,15 +195,12 @@ class OrganizerController extends Controller
             'event_date' => ['required', 'date'],
             'start_time' => ['required'],
             'end_time' => ['required'],
-            'registration_deadline' => ['required', 'date'],
+            'registration_deadline' => ['nullable', 'date'],
             'quota' => ['required', 'integer', 'min:1'],
-            'status' => ['required', 'in:draft,published,ongoing,completed,cancelled'],
+            'price' => ['nullable', 'integer', 'min:0'],
+            'status' => ['nullable', 'in:pending,draft,published,ongoing,completed,cancelled'],
             'poster' => ['nullable', 'image', 'max:2048'],
         ]);
-
-        $proposal = Proposal::where('organizer_id', Auth::id())
-            ->where('status', 'approved')
-            ->findOrFail($validated['proposal_id']);
 
         $posterPath = null;
         if ($request->hasFile('poster')) {
@@ -171,8 +209,8 @@ class OrganizerController extends Controller
 
         $slug = Str::slug($validated['title']) . '-' . strtolower(Str::random(4));
 
-        $event = Event::create([
-            'proposal_id' => $proposal->id,
+        $payload = [
+            'proposal_id' => $validated['proposal_id'] ?? null,
             'organizer_id' => Auth::id(),
             'category_id' => $validated['category_id'],
             'venue_id' => $validated['venue_id'],
@@ -183,20 +221,41 @@ class OrganizerController extends Controller
             'event_date' => $validated['event_date'],
             'start_time' => $validated['start_time'],
             'end_time' => $validated['end_time'],
-            'registration_deadline' => $validated['registration_deadline'],
+            'registration_deadline' => $validated['registration_deadline'] ?? ($validated['event_date'] . ' 07:00:00'),
             'quota' => $validated['quota'],
-            'status' => $validated['status'],
-        ]);
+            'registration_count' => 0,
+            'status' => $validated['status'] ?? 'pending',
+        ];
+
+        if (Schema::hasColumn('events', 'price')) {
+            $payload['price'] = (int) ($validated['price'] ?? 25000);
+        }
+
+        $event = Event::create($payload);
 
         ActivityLog::create([
             'user_id' => Auth::id(),
             'action' => 'CREATE_EVENT',
-            'description' => "Panitia menerbitkan event baru: \"{$event->title}\" ({$event->status}).",
+            'description' => "Panitia mengajukan proposal/event baru: \"{$event->title}\" ({$event->status}).",
             'entity_type' => 'Event',
             'entity_id' => $event->id,
         ]);
 
-        return redirect()->route('organizer.events')->with('success', 'Event berhasil dibuat dan disimpan.');
+        if (Schema::hasTable('app_notifications')) {
+            $admins = DB::table('users')->where('role', 'admin')->pluck('id');
+            foreach ($admins as $adminId) {
+                DB::table('app_notifications')->insert([
+                    'user_id' => $adminId,
+                    'title' => 'Proposal Event Baru Menunggu Verifikasi',
+                    'message' => (Auth::user()->organization ?? Auth::user()->name) . " mengajukan proposal \"{$event->title}\".",
+                    'is_read' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        return back()->with('success', "Proposal event \"{$event->title}\" berhasil diajukan dan menunggu verifikasi Admin.");
     }
 
     public function editEvent(Event $event): View
@@ -229,7 +288,8 @@ class OrganizerController extends Controller
             'end_time' => ['required'],
             'registration_deadline' => ['required', 'date'],
             'quota' => ['required', 'integer', 'min:' . $event->registration_count],
-            'status' => ['required', 'in:draft,published,ongoing,completed,cancelled'],
+            'price' => ['nullable', 'integer', 'min:0'],
+            'status' => ['required', 'in:pending,draft,published,ongoing,completed,cancelled'],
             'poster' => ['nullable', 'image', 'max:2048'],
         ]);
 
@@ -261,7 +321,7 @@ class OrganizerController extends Controller
             $registrations = Registration::with(['user', 'event'])
                 ->where('event_id', $selectedEventId)
                 ->whereHas('event', fn ($q) => $q->where('organizer_id', Auth::id()))
-                ->latest('registered_at')
+                ->latest()
                 ->get();
         }
 
@@ -276,7 +336,7 @@ class OrganizerController extends Controller
 
         $registrations = Registration::with('user')
             ->where('event_id', $event->id)
-            ->orderBy('registered_at')
+            ->orderBy('created_at')
             ->get();
 
         $filename = 'peserta-' . $event->slug . '.csv';
@@ -288,7 +348,7 @@ class OrganizerController extends Controller
 
         $callback = function () use ($registrations) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Kode Tiket', 'Nama Mahasiswa', 'NIM', 'Email', 'Fakultas', 'No HP', 'Status Pendaftaran', 'Kehadiran', 'Waktu Daftar']);
+            fputcsv($handle, ['Kode Tiket', 'Nama Mahasiswa', 'NIM', 'Email', 'Fakultas', 'No HP', 'Status Pendaftaran', 'Metode Bayar', 'Total Dibayar', 'Kehadiran', 'Waktu Daftar']);
 
             foreach ($registrations as $reg) {
                 fputcsv($handle, [
@@ -299,8 +359,10 @@ class OrganizerController extends Controller
                     $reg->user->faculty ?? '-',
                     $reg->user->phone ?? '-',
                     strtoupper($reg->status),
-                    strtoupper($reg->attendance_status),
-                    $reg->registered_at?->format('Y-m-d H:i:s'),
+                    $reg->payment_method ?? '-',
+                    $reg->amount_paid ?? 0,
+                    strtoupper($reg->attendance_status ?? 'absent'),
+                    $reg->created_at?->format('Y-m-d H:i:s'),
                 ]);
             }
 
@@ -426,16 +488,41 @@ class OrganizerController extends Controller
         return back()->with('success', 'Dokumentasi acara berhasil diunggah.');
     }
 
-    // --- REPORTS ---
-    public function reports(): View
+    // --- LAPORAN TIKET & PEMBAYARAN + LPJ ---
+    public function paymentReport(): View
     {
-        $events = Event::where('organizer_id', Auth::id())->latest()->get();
-        $reports = ActivityReport::with('event')
-            ->where('organizer_id', Auth::id())
+        $user = Auth::user();
+        $events = Event::where('organizer_id', $user->id)->latest()->get();
+        $eventIds = $events->pluck('id');
+
+        $transactions = Registration::with(['event', 'user'])
+            ->whereIn('event_id', $eventIds)
+            ->where('status', '!=', 'cancelled')
             ->latest()
             ->get();
 
-        return view('organizer.reports', compact('events', 'reports'));
+        $totalGross = $transactions->sum(fn ($t) => ($t->amount_paid ?? 0) + ($t->discount_amount ?? 0));
+        $totalDiscount = $transactions->sum('discount_amount');
+        $totalNet = $transactions->sum('amount_paid');
+
+        $reports = ActivityReport::with('event')
+            ->where('organizer_id', $user->id)
+            ->latest()
+            ->get();
+
+        return view('organizer.reports', compact(
+            'events',
+            'reports',
+            'transactions',
+            'totalGross',
+            'totalDiscount',
+            'totalNet'
+        ));
+    }
+
+    public function reports(): View
+    {
+        return $this->paymentReport();
     }
 
     public function storeReport(Request $request): RedirectResponse

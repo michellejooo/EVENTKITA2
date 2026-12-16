@@ -3,130 +3,89 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\Documentation;
 use App\Models\Event;
-use App\Models\Registration;
-use App\Models\User;
 use App\Models\Venue;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 
 class PublicEventController extends Controller
 {
-    public function home(Request $request): View|JsonResponse
+    public function home()
     {
-        $categories = Category::where('status', 'active')
-            ->withCount(['events' => function ($query) {$query->whereIn('status', ['published', 'ongoing']);
-            }])
-            ->get();
-
-        $venues = Venue::where('status', 'available')->get();
-
-        $featuredQuery = Event::with(['category', 'venue', 'organizer'])
+        $sliderEvents = Event::with(['category', 'venue', 'organizer'])
             ->whereIn('status', ['published', 'ongoing'])
-            ->orderBy('event_date', 'asc');
-
-        if ($request->filled('keyword')) {
-            $kw =$request->keyword;
-            $featuredQuery->where(function ($q) use ($kw) {
-                $q->where('title', 'like', "\%{$kw}%")
-                  ->orWhere('description', 'like', "%{$kw}%")
-                  ->orWhereHas('organizer', fn ($org) =>$org->where('organization', 'like', "%{$kw}\%")->orWhere('name', 'like', "\%{$kw}%"));
-            });
-        }
-
-        if ($request->filled('venue') &&$request->venue !== 'all') {
-            $featuredQuery->where('venue_id',$request->venue);
-        }
-
-        if ($request->filled('category') &&$request->category !== 'all') {
-            $featuredQuery->whereHas('category', fn ($cat) => $cat->where('slug',$request->category));
-        }
-
-        $featuredEvents =$featuredQuery->take(6)->get();
-
-        if ($request->ajax()) {
-            $html = view('events.partials.featured-cards', ['events' =>$featuredEvents])->render();
-            return response()->json([
-                'html' => $html,
-                'count' => $featuredEvents->count(),
-            ]);
-        }
-
-        $popularEvents = Event::with(['category', 'venue', 'organizer'])
-            ->whereIn('status', ['published', 'ongoing', 'completed'])
-            ->orderByDesc('registration_count')
-            ->take(3)
+            ->orderBy('event_date')
+            ->take(5)
             ->get();
 
-        $galleryDocs = Documentation::with('event')
-            ->whereIn('file_type', ['jpg', 'jpeg', 'png', 'webp'])
+        if ($sliderEvents->isEmpty()) {
+            $sliderEvents = Event::with(['category', 'venue', 'organizer'])
+                ->latest()
+                ->take(5)
+                ->get();
+        }
+
+        $featuredEvents = Event::with(['category', 'venue', 'organizer'])
+            ->whereIn('status', ['published', 'ongoing'])
             ->latest()
-            ->take(4)
             ->get();
 
-        $stats = [
-            'events_count' => Event::whereIn('status', ['published', 'ongoing', 'completed'])->count(),
-            'students_count' => User::where('role', 'mahasiswa')->count(),
-            'organizers_count' => User::where('role', 'panitia')->count(),
-            'venues_count' => Venue::where('status', 'available')->count(),
-        ];
+        if ($featuredEvents->isEmpty()) {
+            $featuredEvents = Event::with(['category', 'venue', 'organizer'])->latest()->get();
+        }
 
-        return view('welcome', compact('categories', 'venues', 'featuredEvents', 'popularEvents', 'galleryDocs', 'stats'));
+        $categories = Category::all();
+        $venues = Venue::all();
+
+        return view('public.home', compact('sliderEvents', 'featuredEvents', 'categories', 'venues'));
     }
 
-    public function index(Request $request): View|JsonResponse
+    public function index(Request $request)
     {
-        $categories = Category::where('status', 'active')->get();$venues = Venue::where('status', 'available')->get();
-
         $query = Event::with(['category', 'venue', 'organizer'])
-            ->whereIn('status', ['published', 'ongoing'])
-            ->orderBy('event_date', 'asc');
+            ->whereIn('status', ['published', 'ongoing']);
 
         if ($request->filled('keyword')) {
-            $kw =$request->keyword;
+            $kw = $request->keyword;
             $query->where(function ($q) use ($kw) {
-                $q->where('title', 'like', "\%{$kw}%")
-                  ->orWhere('description', 'like', "%{$kw}%")
-                  ->orWhereHas('organizer', fn ($org) =>$org->where('organization', 'like', "%{$kw}\%")->orWhere('name', 'like', "\%{$kw}%"));
+                $q->where('title', 'like', "%{$kw}%")
+                  ->orWhere('description', 'like', "%{$kw}%");
             });
         }
 
-        if ($request->filled('venue') &&$request->venue !== 'all') {
-            $query->where('venue_id',$request->venue);
+        if ($request->filled('venue')) {
+            $query->where('venue_id', $request->venue);
         }
 
-        if ($request->filled('category') &&$request->category !== 'all') {
-            $query->whereHas('category', fn ($cat) => $cat->where('slug',$request->category));
+        if ($request->filled('category')) {
+            $cat = $request->category;
+            $query->whereHas('category', function ($q) use ($cat) {
+                $q->where('slug', $cat)->orWhere('id', $cat);
+            });
         }
 
-        $events =$query->get();
-
-        if ($request->ajax()) {$html = view('events.partials.event-cards', compact('events'))->render();
-            return response()->json([
-                'html' => $html,
-                'count' => $events->count(),
-            ]);
-        }
+        $events = $query->latest()->get();
+        $categories = Category::all();
+        $venues = Venue::all();
 
         return view('events.index', compact('events', 'categories', 'venues'));
     }
 
-    public function show(string $slug): View
+    public function show($slug)
     {
-        $event = Event::with(['category', 'venue', 'organizer', 'documentations'])
+        $event = Event::with(['category', 'venue', 'organizer'])
             ->where('slug', $slug)
             ->firstOrFail();
 
         $existingRegistration = null;
-        if (Auth::check()) {
-            $existingRegistration = Registration::where('event_id',$event->id)
-                ->where('user_id', Auth::id())
+        if (auth()->check()) {
+            $existingRegistration = \App\Models\Registration::where('event_id', $event->id)
+                ->where('user_id', auth()->id())
+                ->where('status', '!=', 'cancelled')
                 ->first();
         }
 
-        return view('events.show', compact('event', 'existingRegistration'));
+        $isRegistered = $existingRegistration && $existingRegistration->status !== 'cancelled';
+
+        return view('events.show', compact('event', 'existingRegistration', 'isRegistered'));
     }
 }

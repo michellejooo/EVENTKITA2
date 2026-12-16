@@ -1,14 +1,6 @@
 {
-  "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff": {
-    "file": "assets/bootstrap-icons-BHUGvtHM.woff",
-    "src": "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff"
-  },
-  "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2": {
-    "file": "assets/bootstrap-icons-DJdhg9lH.woff2",
-    "src": "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2"
-  },
   "resources/css/app.css": {
-    "file": "assets/app-DhGG-H3v.css",
+    "file": "assets/app-BbfOPH5G.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },

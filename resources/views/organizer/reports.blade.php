@@ -1,75 +1,81 @@
-@extends('layouts.dashboard')
+@extends('layouts.app')
 
-@section('title', 'Laporan Kegiatan — EVENT.KITA')
-@section('role_label', 'Portal Panitia / UKM')
-@section('page_title', 'Laporan Pertanggungjawaban (LPJ)')
-
-@section('sidebar_menu')
-    @include('organizer.sidebar')
-@endsection
+@section('title', 'Laporan Tiket & Pembayaran Panitia — EVENT.KITA')
 
 @section('content')
-<div class="dashboard-card p-4 p-md-5 mb-4">
-    <h6 class="fw-bold text-ek-primary mb-3">Kirim Laporan Akhir Kegiatan</h6>
-    <form method="POST" action="{{ route('organizer.reports.store') }}" enctype="multipart/form-data" class="row g-3">
-        @csrf
-        <div class="col-md-4">
-            <label class="form-label small fw-semibold">Pilih Event *</label>
-            <select name="event_id" class="form-select rounded-3" required>
-                @foreach($events as $ev)
-                    <option value="{{ $ev->id }}">{{ $ev->title }}</option>
-                @endforeach
-            </select>
+<div class="container py-4 py-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 ek-motion">
+        <div>
+            <h3 class="fw-extrabold mb-1">Laporan Tiket & Pembayaran</h3>
+            <p class="small text-ek-muted mb-0">Rekapitulasi transaksi tiket mahasiswa, potongan diskon, dan pendapatan bersih panitia.</p>
         </div>
-        <div class="col-md-5">
-            <label class="form-label small fw-semibold">Judul Laporan LPJ *</label>
-            <input type="text" name="title" class="form-control rounded-3" placeholder="Laporan Kegiatan..." required>
+        <div class="d-flex gap-2">
+            <a href="{{ route('organizer.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-4 btn-sm fw-semibold">Kembali</a>
+            <button type="button" onclick="window.print()" class="btn btn-ek-glossy rounded-pill px-4 btn-sm">Cetak Laporan</button>
         </div>
-        <div class="col-md-3">
-            <label class="form-label small fw-semibold">Total Peserta Hadir *</label>
-            <input type="number" name="participant_count" class="form-control rounded-3" placeholder="135" required>
-        </div>
-        <div class="col-12">
-            <label class="form-label small fw-semibold">Ringkasan Pelaksanaan & Evaluasi *</label>
-            <textarea name="report_content" class="form-control rounded-3" rows="4" required></textarea>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label small fw-semibold">Lampiran File Laporan (PDF/DOCX)</label>
-            <input type="file" name="report_file" class="form-control rounded-3">
-        </div>
-        <div class="col-12">
-            <button type="submit" class="btn btn-ek-accent px-4 rounded-pill shadow-sm">Kirim Laporan ke Admin</button>
-        </div>
-    </form>
-</div>
+    </div>
 
-<div class="dashboard-card p-4 p-md-5">
-    <h6 class="fw-bold text-ek-primary mb-3">Riwayat Laporan Terkirim</h6>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Event</th>
-                    <th>Judul Laporan</th>
-                    <th>Hadir Aktual</th>
-                    <th>Status Admin</th>
-                </tr>
-            </thead>
-            <tbody class="small">
-                @forelse($reports as $rep)
-                <tr>
-                    <td class="fw-semibold">{{ $rep->event->title ?? '-' }}</td>
-                    <td>{{ $rep->title }}</td>
-                    <td>{{ $rep->participant_count }} Peserta</td>
-                    <td><span class="badge badge-ek-lavender rounded-pill px-3">{{ strtoupper($rep->status) }}</span></td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="4" class="text-center py-4 text-ek-secondary">Belum ada laporan LPJ yang dikirimkan.</td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4 ek-motion ek-delay-1">
+            <div class="ek-glass-card rounded-4 p-4">
+                <div class="small text-ek-muted">Total Harga Awal (Bruto)</div>
+                <div class="h4 fw-extrabold mt-1">Rp {{ number_format($totalGross, 0, ',', '.') }}</div>
+            </div>
+        </div>
+        <div class="col-md-4 ek-motion ek-delay-2">
+            <div class="ek-glass-card rounded-4 p-4">
+                <div class="small text-ek-muted">Total Potongan Diskon</div>
+                <div class="h4 fw-extrabold text-success mt-1">- Rp {{ number_format($totalDiscount, 0, ',', '.') }}</div>
+            </div>
+        </div>
+        <div class="col-md-4 ek-motion ek-delay-3">
+            <div class="ek-glass-card rounded-4 p-4">
+                <div class="small text-ek-muted">Pendapatan Bersih (Lunas)</div>
+                <div class="h4 fw-extrabold text-ek-orange mt-1">Rp {{ number_format($totalNet, 0, ',', '.') }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ek-glass-card rounded-4 p-4 ek-motion ek-delay-2">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr class="small text-ek-muted">
+                        <th>Kode Tiket</th>
+                        <th>Mahasiswa</th>
+                        <th>Event</th>
+                        <th>Metode Bayar</th>
+                        <th>Diskon</th>
+                        <th class="text-end">Total Dibayar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($transactions as $trx)
+                        <tr>
+                            <td class="font-monospace fw-bold text-ek-violet">{{ $trx->registration_code }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ $trx->user->name ?? '-' }}</div>
+                                <div class="small text-ek-muted">{{ $trx->user->email ?? '' }}</div>
+                            </td>
+                            <td class="small fw-semibold">{{ $trx->event->title ?? '-' }}</td>
+                            <td class="small">{{ $trx->payment_method ?? 'QRIS' }}</td>
+                            <td class="small text-success">
+                                @if(($trx->discount_amount ?? 0) > 0)
+                                    -{{ number_format($trx->discount_amount, 0, ',', '.') }} ({{ $trx->discount_code }})
+                                @else
+                                    -
+                                @endif
+                            </td>
+                            <td class="text-end fw-bold text-ek-deep">Rp {{ number_format($trx->amount_paid ?? 0, 0, ',', '.') }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-ek-muted">Belum ada transaksi pembayaran tiket.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 @endsection

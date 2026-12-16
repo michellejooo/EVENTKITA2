@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
 @section('title', 'Event Saya & E-Tiket — EVENT.KITA')
-@section('role_label', 'Portal Mahasiswa')
+@section('role_label', 'PORTAL MAHASISWA')
 @section('page_title', 'Event Saya & E-Tiket')
 
 @section('sidebar_menu')
@@ -9,82 +9,102 @@
 @endsection
 
 @section('content')
+@php
+    $stubColors = ['#6D3FE0', '#FF6B2C', '#3B82F6', '#10B981', '#EC4899', '#8B5CF6'];
+@endphp
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4 ek-motion">
+    <p class="small text-ek-muted mb-0">Kelola seluruh E-Tiket digital dan status pendaftaran kegiatan kampusmu.</p>
+    <a href="{{ route('events.index') }}" class="btn btn-ek-glossy rounded-pill px-4 btn-sm">
+        <i class="bi bi-plus-lg"></i> Tambah Event dari Direktori
+    </a>
+</div>
+
 <div class="row g-4">
-    @forelse($registrations as $idx => $reg)
+    @forelse($registrations ?? [] as $idx => $reg)
         @php
             $event = $reg->event;
-            $delayClass = 'reveal-delay-' . (($idx % 3) + 1);
+            if (!$event) continue;
+
+            $stubColor = $stubColors[($event->category_id ?? $idx) % count($stubColors)];
+            $eventDate = $event->event_date instanceof \Carbon\Carbon
+                ? $event->event_date
+                : \Carbon\Carbon::parse($event->event_date);
+            $delayClass = 'ek-delay-' . (($idx % 4) + 1);
             $statusBadge = match($reg->status) {
-                'approved' => 'bg-success-subtle text-success',
-                'pending' => 'bg-warning-subtle text-warning',
-                'cancelled' => 'bg-danger-subtle text-danger',
-                default => 'badge-ek-lavender',
+                'approved' => 'text-success',
+                'pending' => 'text-warning',
+                'cancelled' => 'text-danger',
+                default => 'text-ek-violet',
             };
         @endphp
-        <div class="col-md-6 col-xl-4 reveal-on-scroll {{ $delayClass }}">
-            <div class="dashboard-card h-100 d-flex flex-column overflow-hidden">
-                <div class="p-4 text-white" style="background: linear-gradient(135deg, #5722A6 0%, #8238CF 100%);">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge bg-white text-ek-primary rounded-pill px-3 py-1 fw-semibold">
-                            {{ $event->category->name ?? 'Event Kampus' }}
-                        </span>
-                        <span class="badge {{ $statusBadge }} rounded-pill px-3 py-1 fw-bold">
-                            {{ strtoupper($reg->status) }}
-                        </span>
+
+        <div class="col-12 col-xl-6 ek-motion {{ $delayClass }}">
+            <article class="ek-ticket-card h-100">
+                <!-- SISI KIRI: STUB TANGGAL -->
+                <div class="ek-ticket-stub" style="--stub-color: {{ $stubColor }};">
+                    <div>
+                        <div class="ek-ticket-stub-day">{{ $eventDate->format('d') }}</div>
+                        <div class="ek-ticket-stub-month">{{ $eventDate->translatedFormat('M Y') }}</div>
                     </div>
-                    <h5 class="fw-bold mb-1 text-white">{{ $event->title ?? '-' }}</h5>
-                    <div class="small text-white-50 font-monospace">Kode: {{ $reg->registration_code }}</div>
+                    <div class="mt-sm-3 small fw-semibold opacity-75">
+                        {{ \Carbon\Carbon::parse($event->start_time)->format('H:i') }} WIB
+                    </div>
                 </div>
 
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                    <div class="d-flex flex-column gap-2 small text-ek-secondary mb-4">
-                        <div>
-                            <i class="bi bi-calendar-event-fill text-ek-primary me-2"></i>
-                            {{ optional($event->event_date)->translatedFormat('l, d F Y') }}
+                <!-- SISI KANAN: ISI E-TIKET -->
+                <div class="ek-ticket-body">
+                    <div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <span class="ek-ticket-badge" style="color: {{ $stubColor }};">
+                                <i class="bi bi-bookmark-star-fill"></i> {{ $event->category->name ?? 'Event Kampus' }}
+                            </span>
+                            <span class="ek-ticket-badge {{ $statusBadge }}">
+                                {{ strtoupper($reg->status) }}
+                            </span>
                         </div>
-                        <div>
-                            <i class="bi bi-clock-fill text-ek-violet me-2"></i>
-                            {{ $event->start_time ? \Carbon\Carbon::parse($event->start_time)->format('H:i') : '-' }} WIB
+
+                        <h5 class="fw-bold mb-1">{{ $event->title }}</h5>
+                        <div class="small font-monospace fw-bold text-ek-violet mb-2">
+                            Kode: {{ $reg->registration_code }}
                         </div>
-                        <div>
-                            <i class="bi bi-geo-alt-fill me-2" style="color: var(--ek-accent);"></i>
-                            {{ $event->venue->name ?? '-' }}
+
+                        <div class="small text-ek-muted mb-3">
+                            <i class="bi bi-geo-alt-fill text-ek-orange me-1"></i> {{ $event->venue->name ?? '-' }}
                         </div>
                     </div>
 
-                    <div class="mt-auto d-flex flex-column gap-2">
-                        @if($reg->status === 'approved')
-                            <a href="{{ route('student.ticket', $reg->id) }}" class="btn btn-ek-accent w-100 rounded-pill py-2 shadow-sm">
-                                <i class="bi bi-qr-code me-1"></i> Buka & Cetak E-Tiket
-                            </a>
+                    <div class="d-flex flex-wrap gap-2 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                        <a href="{{ route('events.show', $event->slug) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                            Detail
+                        </a>
+
+                        @if($reg->status !== 'cancelled' && $eventDate->isFuture())
+                            <form method="POST" action="{{ route('student.registrations.cancel', $reg->id) }}" onsubmit="return confirm('Batalkan pendaftaran pada event ini?');">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">
+                                    Batalkan
+                                </button>
+                            </form>
                         @endif
 
-                        <div class="d-flex gap-2">
-                            <a href="{{ route('events.show', $event->slug) }}" class="btn btn-outline-ek-primary btn-sm flex-grow-1 rounded-pill">
-                                Detail Event
+                        @if($reg->status === 'approved')
+                            <a href="{{ \Illuminate\Support\Facades\Route::has('student.registrations.ticket') ? route('student.registrations.ticket', $reg->id) : url('/student/registrations/' . $reg->id . '/ticket') }}"
+                               class="btn btn-sm btn-ek-glossy rounded-pill px-4 ms-auto">
+                                <i class="bi bi-qr-code"></i> Buka E-Tiket
                             </a>
-                            @if($reg->status !== 'cancelled' && $event->event_date->isFuture())
-                                <form method="POST" action="{{ route('student.registrations.cancel', $reg->id) }}" onsubmit="return confirm('Batalkan pendaftaran pada event ini?');">
-                                    @csrf
-                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
-                                        Batal
-                                    </button>
-                                </form>
-                            @endif
-                        </div>
+                        @endif
                     </div>
                 </div>
-            </div>
+            </article>
         </div>
     @empty
         <div class="col-12">
-            <div class="dashboard-card p-5 text-center">
-                <div class="stat-icon-box mx-auto mb-3" style="background-color: #EDE9FE; color: var(--ek-primary);">
-                    <i class="bi bi-ticket-perforated"></i>
-                </div>
-                <h5 class="fw-bold mb-1">Belum Ada Tiket Event</h5>
-                <p class="text-ek-secondary small mb-3">Anda belum mendaftar pada kegiatan kampus mana pun.</p>
-                <a href="{{ route('events.index') }}" class="btn btn-ek-accent rounded-pill px-4">
+            <div class="ek-glass-card rounded-4 p-5 text-center">
+                <i class="bi bi-ticket-perforated display-4 text-ek-violet"></i>
+                <h5 class="fw-bold mt-3">Belum Ada Tiket Event</h5>
+                <p class="small text-ek-muted mb-3">Anda belum mendaftar pada kegiatan kampus mana pun.</p>
+                <a href="{{ route('events.index') }}" class="btn btn-ek-glossy rounded-pill px-4">
                     Jelajah Event Sekarang
                 </a>
             </div>

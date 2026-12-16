@@ -3,34 +3,42 @@
 @section('title', 'Jelajah Event Kampus — EVENT.KITA')
 
 @section('content')
-<!-- Header Ungu-Violet -->
-<section class="py-5 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #5722A6 0%, #8238CF 70%, #9B51E0 100%);">
-    <div class="container position-relative animate-fade-up" style="z-index: 2;">
-        <span class="badge rounded-pill px-3 py-2 mb-2" style="background-color: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25);">
-            <i class="bi bi-compass-fill text-warning me-1"></i> Direktori Kegiatan Kampus
+<!-- Header Hero Glass -->
+<section class="ek-hero-stage text-white py-5">
+    <div class="ek-blob-violet"></div>
+    <div class="ek-blob-orange"></div>
+
+    <div class="container position-relative ek-motion" style="z-index: 2;">
+        <span class="ek-ticket-badge text-warning mb-2" style="background: rgba(255,255,255,0.12);">
+            <i class="bi bi-compass-fill"></i> DIREKTORI TIKET KAMPUS
         </span>
-        <h1 class="fw-extrabold mb-2">Jelajah Event Kampus</h1>
-        <p class="text-white-50 mb-0">Temukan seminar, workshop, kompetisi, dan kegiatan organisasi mahasiswa terkini.</p>
+        <h1 class="display-6 fw-extrabold mb-2">Jelajah Event Kampus</h1>
+        <p class="text-white-50 mb-0" style="max-width: 580px;">
+            Temukan seminar, workshop, kompetisi, dan kegiatan organisasi mahasiswa terkini.
+        </p>
     </div>
 </section>
 
-<!-- Filter & Daftar Event -->
-<section class="py-5 bg-ek-soft-lavender min-vh-100">
+<hr class="ek-section-perforation">
+
+<!-- Filter & Daftar Kartu Tiket -->
+<section class="py-5">
     <div class="container">
-        <!-- Filter Bar -->
-        <div class="bg-white p-3 p-md-4 rounded-4 shadow-sm border mb-4 reveal-on-scroll">
+        <!-- Filter Bar Glass -->
+        <div class="ek-glass-card rounded-4 p-3 p-md-4 mb-4 ek-motion">
             <form id="exploreFilterForm" class="row g-3 align-items-center">
-                <div class="col-md-5">
+                <div class="col-12 col-md-5">
                     <div class="input-group">
-                        <span class="input-group-text bg-light border-0 text-ek-primary">
+                        <span class="input-group-text border-0 text-ek-violet" style="background: var(--surface-muted);">
                             <i class="bi bi-search"></i>
                         </span>
                         <input type="text" id="exploreKeyword" name="keyword" value="{{ request('keyword') }}"
-                               class="form-control bg-light border-0 shadow-none" placeholder="Cari judul event atau penyelenggara...">
+                               class="form-control border-0 shadow-none" style="background: var(--surface-muted);"
+                               placeholder="Cari judul event atau penyelenggara...">
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <select id="exploreVenue" name="venue" class="form-select bg-light border-0 shadow-none">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <select id="exploreVenue" name="venue" class="form-select border-0 shadow-none" style="background: var(--surface-muted);">
                         <option value="all">Semua Lokasi / Venue</option>
                         @foreach($venues as $venue)
                             <option value="{{ $venue->id }}" {{ request('venue') == $venue->id ? 'selected' : '' }}>
@@ -39,8 +47,8 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <select id="exploreCategory" name="category" class="form-select bg-light border-0 shadow-none">
+                <div class="col-12 col-sm-6 col-md-2">
+                    <select id="exploreCategory" name="category" class="form-select border-0 shadow-none" style="background: var(--surface-muted);">
                         <option value="all">Semua Kategori</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->slug }}" {{ request('category') == $cat->slug ? 'selected' : '' }}>
@@ -49,17 +57,17 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-ek-accent w-100 rounded-3">
+                <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-ek-glossy w-100 py-2 rounded-3">
                         Filter
                     </button>
                 </div>
             </form>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center mb-4 reveal-on-scroll">
-            <div class="small text-ek-secondary">
-                Menampilkan <strong class="text-ek-primary" id="exploreCount">{{ $events->count() }}</strong> event kampus tersedia
+        <div class="d-flex justify-content-between align-items-center mb-4 ek-motion">
+            <div class="small text-ek-muted">
+                Menampilkan <strong class="text-ek-violet" id="exploreCount">{{ $events->count() }}</strong> tiket event tersedia
             </div>
             <div id="exploreLoader" class="small text-ek-violet fw-semibold d-none">
                 <span class="spinner-border spinner-border-sm me-1"></span> Memperbarui daftar...
@@ -90,8 +98,8 @@ $(function () {
             success: function (res) {
                 $('#exploreEventsGrid').html(res.html);
                 $('#exploreCount').text(res.count);
-                if (typeof window.initScrollReveal === 'function') {
-                    window.initScrollReveal();
+                if (typeof window.initEkMotion === 'function') {
+                    window.initEkMotion();
                 }
             },
             complete: function () {

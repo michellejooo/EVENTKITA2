@@ -1,102 +1,96 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>E-Tiket {{ $registration->registration_code }} — EVENT.KITA</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>
-        body { background-color: #F7F4FF; }
-        .ticket-card {
-            max-width: 720px;
-            margin: 2rem auto;
-            border-radius: 24px;
-            overflow: hidden;
-            background: #FFFFFF;
-            box-shadow: 0 20px 40px rgba(87, 34, 166, 0.16);
-        }
-        .ticket-header {
-            background: linear-gradient(135deg, #5722A6 0%, #8238CF 100%);
-            color: #FFFFFF;
-            padding: 2rem;
-        }
-        .ticket-divider {
-            border-top: 2px dashed #B7A1F5;
-            position: relative;
-        }
-        @media print {
-            body { background: #FFFFFF; }
-            .no-print { display: none !important; }
-            .ticket-card { box-shadow: none; border: 1px solid #CBD5E1; margin: 0 auto; }
-        }
-    </style>
-</head>
-<body>
+@extends('layouts.app')
 
-<div class="container py-3">
-    <div class="d-flex justify-content-between align-items-center mx-auto mb-3 no-print" style="max-width: 720px;">
-        <a href="{{ route('student.my-events') }}" class="btn btn-outline-ek-primary rounded-pill px-4">
-            <i class="bi bi-arrow-left me-1"></i> Kembali ke Event Saya
-        </a>
-        <button onclick="window.print()" class="btn btn-ek-accent rounded-pill px-4 shadow-sm">
-            <i class="bi bi-printer-fill me-1"></i> Cetak / Simpan PDF
-        </button>
-    </div>
+@section('title', 'E-Tiket ' . ($registration->event->title ?? 'Event') . ' — EVENT.KITA')
 
-    <div class="ticket-card animate-fade-up">
-        <div class="ticket-header">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <span class="fw-extrabold fs-5">EVENT<span style="color: #FF6B35;">.</span>KITA</span>
-                <span class="badge px-3 py-2 rounded-pill text-white" style="background-color: #FF6B35;">TIKET RESMI • APPROVED</span>
-            </div>
-            <span class="badge bg-white text-ek-primary rounded-pill px-3 py-1 fw-semibold mb-2">
-                {{ $registration->event->category->name ?? 'Event Kampus' }}
-            </span>
-            <h3 class="fw-extrabold mb-1">{{ $registration->event->title }}</h3>
-            <div class="small text-white-50">
-                Penyelenggara: {{ $registration->event->organizer->organization ?? $registration->event->organizer->name }}
-            </div>
+@section('content')
+@php
+    $event = $registration->event;
+    $holder = $registration->user ?? auth()->user();
+@endphp
+
+<section class="py-5">
+    <div class="container" style="max-width: 780px;">
+        <!-- Tombol Navigasi Atas (Sembunyi saat Print) -->
+        <div class="d-flex justify-content-between align-items-center mb-4 d-print-none ek-motion">
+            <a href="{{ route('student.my-events') }}" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i> Kembali ke Event Saya
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-ek-glossy rounded-pill px-4">
+                <i class="bi bi-printer-fill"></i> Cetak / Simpan PDF
+            </button>
         </div>
 
-        <div class="p-4">
-            <div class="row g-3 small mb-3">
-                <div class="col-sm-6">
-                    <div class="text-ek-secondary">Nama Peserta</div>
-                    <div class="fw-bold fs-6">{{ $registration->user->name }}</div>
+        <!-- KARTU E-TIKET UTAMA -->
+        <div class="ek-glass-card rounded-4 overflow-hidden shadow-lg ek-motion ek-motion-scale">
+            <!-- Header Tiket -->
+            <div class="p-4 p-md-5 text-white position-relative" style="background: linear-gradient(135deg, #2B0F6B 0%, #6D3FE0 100%);">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span class="fw-extrabold fs-5 font-display">
+                        EVENT<span style="color: #FF844B;">.</span>KITA
+                    </span>
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold">
+                        <i class="bi bi-patch-check-fill me-1"></i> TERVERIFIKASI
+                    </span>
                 </div>
-                <div class="col-sm-6">
-                    <div class="text-ek-secondary">NIM / Fakultas</div>
-                    <div class="fw-bold">{{ $registration->user->nim ?? '-' }} • {{ $registration->user->faculty ?? '-' }}</div>
+
+                <div class="small text-uppercase fw-bold text-warning mb-1" style="letter-spacing: 0.08em;">
+                    OFFICIAL EVENT E-TICKET • {{ $event->category->name ?? 'CAMPUS EVENT' }}
                 </div>
-                <div class="col-sm-6">
-                    <div class="text-ek-secondary">Tanggal & Waktu</div>
-                    <div class="fw-bold">
-                        {{ $registration->event->event_date->translatedFormat('l, d F Y') }}<br>
-                        {{ \Carbon\Carbon::parse($registration->event->start_time)->format('H:i') }} – {{ \Carbon\Carbon::parse($registration->event->end_time)->format('H:i') }} WIB
+                <h2 class="fw-extrabold mb-2">{{ $event->title }}</h2>
+                <div class="small text-white-50">
+                    Diselenggarakan oleh <strong class="text-white">{{ $event->organizer->organization ?? $event->organizer->name }}</strong>
+                </div>
+            </div>
+
+            <!-- Garis Sobekan Tiket -->
+            <div style="border-top: 3px dashed rgba(109, 63, 224, 0.35);"></div>
+
+            <!-- Isi Detail Peserta, Jadwal & QR -->
+            <div class="p-4 p-md-5 bg-white">
+                <div class="row g-4 align-items-center">
+                    <div class="col-md-8">
+                        <div class="row g-3 small">
+                            <div class="col-sm-6">
+                                <div class="text-ek-muted mb-1">Nama Peserta</div>
+                                <div class="fw-bold fs-6">{{ $holder->name }}</div>
+                                @if(!empty($holder->nim))
+                                    <div class="text-ek-muted">NIM: {{ $holder->nim }}</div>
+                                @endif
+                            </div>
+
+                            <div class="col-sm-6">
+                                <div class="text-ek-muted mb-1">Status Tiket</div>
+                                <div class="fw-bold text-success">Aktif (Siap Scan)</div>
+                                <div class="text-ek-muted">Admit One</div>
+                            </div>
+
+                            <div class="col-sm-6">
+                                <div class="text-ek-muted mb-1">Tanggal & Waktu</div>
+                                <div class="fw-bold">{{ $event->event_date->translatedFormat('l, d F Y') }}</div>
+                                <div class="text-ek-muted">{{ \Carbon\Carbon::parse($event->start_time)->format('H:i') }} – {{ \Carbon\Carbon::parse($event->end_time)->format('H:i') }} WIB</div>
+                            </div>
+
+                            <div class="col-sm-6">
+                                <div class="text-ek-muted mb-1">Lokasi / Venue</div>
+                                <div class="fw-bold">{{ $event->venue->name ?? '-' }}</div>
+                                <div class="text-ek-muted">{{ $event->venue->location ?? 'Kampus' }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: QR Code & Kode Registrasi -->
+                    <div class="col-md-4 text-center">
+                        <div class="p-3 rounded-4 border d-inline-block" style="background: var(--surface-muted); border-style: dashed !important;">
+                            <i class="bi bi-qr-code text-ek-deep d-block lh-1" style="font-size: 6.5rem;"></i>
+                            <div class="font-monospace fw-extrabold fs-6 text-ek-violet mt-2">
+                                {{ $registration->registration_code }}
+                            </div>
+                            <div class="text-ek-muted" style="font-size: 0.72rem;">Tunjukkan ke panitia saat masuk</div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-sm-6">
-                    <div class="text-ek-secondary">Lokasi / Venue</div>
-                    <div class="fw-bold">{{ $registration->event->venue->name ?? '-' }} ({{ $registration->event->venue->location ?? '' }})</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="ticket-divider"></div>
-
-        <div class="p-4 bg-ek-soft-lavender d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
-            <div>
-                <div class="small text-ek-secondary">Kode Registrasi / Check-in</div>
-                <div class="fw-extrabold fs-4 text-ek-primary font-monospace">{{ $registration->registration_code }}</div>
-                <div class="small text-ek-secondary">Tunjukkan kode ini kepada panitia saat registrasi ulang di lokasi acara.</div>
-            </div>
-            <div class="bg-white border rounded-4 p-3 text-center">
-                <i class="bi bi-qr-code display-4 text-ek-primary"></i>
-                <div class="fw-bold mt-1 text-ek-violet" style="font-size: 0.7rem;">VALID PASS</div>
             </div>
         </div>
     </div>
-</div>
-
-</body>
-</html>
+</section>
+@endsection

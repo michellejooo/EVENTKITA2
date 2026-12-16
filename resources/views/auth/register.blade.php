@@ -3,15 +3,21 @@
 @section('title', 'Daftar Akun — EVENT.KITA')
 
 @section('content')
-<section class="py-5 bg-ek-soft-lavender min-vh-100 d-flex align-items-center">
-    <div class="container">
+<section class="ek-hero-stage py-5 min-vh-100 d-flex align-items-center">
+    <div class="ek-blob-violet"></div>
+    <div class="ek-blob-orange"></div>
+
+    <div class="container position-relative" style="z-index: 2;">
         <div class="row justify-content-center">
-            <div class="col-md-8 col-lg-6 animate-fade-up">
-                <div class="bg-white rounded-4 shadow-sm border overflow-hidden">
-                    <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, #5722A6 0%, #8238CF 100%);">
+            <div class="col-md-8 col-lg-6 ek-motion ek-motion-scale">
+                <div class="ek-glass-card rounded-4 overflow-hidden">
+                    <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, #2B0F6B 0%, #6D3FE0 100%);">
+                        <span class="ek-ticket-badge text-warning mb-2" style="background: rgba(255,255,255,0.12);">REGISTRASI PASS</span>
                         <h4 class="fw-extrabold mb-1">Buat Akun EVENT.KITA</h4>
                         <p class="small text-white-50 mb-0">Daftar sebagai Mahasiswa atau Panitia Organisasi Kampus</p>
                     </div>
+
+                    <div style="border-top: 2px dashed rgba(109, 63, 224, 0.35);"></div>
 
                     <div class="p-4 p-md-5">
                         @if($errors->any())
@@ -66,13 +72,13 @@
                                 </div>
                             </div>
 
-                            <button type="submit" class="btn btn-ek-accent w-100 rounded-pill py-2 shadow-sm mt-4 mb-3">
-                                Daftar Sekarang <i class="bi bi-check-circle ms-1"></i>
+                            <button type="submit" class="btn btn-ek-glossy w-100 rounded-pill py-2 mt-4 mb-3">
+                                Daftar Sekarang <i class="bi bi-check-circle"></i>
                             </button>
                         </form>
 
-                        <div class="text-center small text-ek-secondary">
-                            Sudah punya akun? <a href="{{ route('login') }}" class="fw-bold text-ek-primary text-decoration-none">Masuk di sini</a>
+                        <div class="text-center small text-ek-muted">
+                            Sudah punya akun? <a href="{{ route('login') }}" class="fw-bold text-ek-violet text-decoration-none">Masuk di sini</a>
                         </div>
                     </div>
                 </div>

@@ -1,120 +1,146 @@
 @extends('layouts.app')
 
-@section('title', 'EVENT.KITA — Discover Your Next Campus Experience')
+@section('title', 'EVENT.KITA — Campus Event Discovery & Management Platform')
 
 @section('content')
+@php
+    $spotlightEvent = $featuredEvents->first();
+    $spotlightRemaining = $spotlightEvent
+        ? max(0, $spotlightEvent->quota - $spotlightEvent->registration_count)
+        : 18;
+@endphp
+
 <!-- 1. HERO SECTION -->
-<section class="ek-hero-section pt-5">
-    <div class="ek-hero-blob-1"></div>
-    <div class="ek-hero-blob-2"></div>
+<section class="ek-hero-stage text-white py-5">
+    <div class="ek-blob-violet"></div>
+    <div class="ek-blob-orange"></div>
+    <div class="ek-blob-deep"></div>
 
     <div class="container py-lg-4 position-relative" style="z-index: 2;">
         <div class="row align-items-center g-5">
-            <!-- Left Column -->
-            <div class="col-lg-7 animate-fade-up">
-                <span class="badge rounded-pill px-3 py-2 mb-3 shadow-sm" style="background-color: rgba(255, 255, 255, 0.16); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.25);">
-                    <i class="bi bi-stars text-warning me-1"></i> Campus Event Discovery Platform
+            <!-- Kiri -->
+            <div class="col-lg-7 ek-motion ek-motion-left">
+                <span class="ek-ticket-badge text-white mb-3" style="background: rgba(255,255,255,0.12);">
+                    <i class="bi bi-stars text-warning"></i> OFFICIAL CAMPUS EVENT PASS
                 </span>
 
-                <h1 class="display-4 fw-extrabold mb-3 lh-sm text-white">
-                    Discover Your Next <span class="text-gradient-accent">Campus Experience</span>
+                <h1 class="display-5 fw-extrabold mb-3 lh-sm">
+                    Ambil Tiket Pengalaman <span style="color: #FF844B;">Kampus Terbaikmu</span>
                 </h1>
 
-                <p class="lead text-white-50 mb-4" style="max-width: 580px;">
-                    Temukan seminar, workshop, kompetisi, dan berbagai kegiatan kampus dalam satu platform.
+                <p class="lead text-white-50 mb-4" style="max-width: 570px;">
+                    Temukan seminar nasional, workshop praktis, dan kompetisi mahasiswa. Daftar satu klik dan dapatkan E-Tiket QR resmi siap scan.
                 </p>
 
-                <!-- Multi-field Search Bar -->
-                <div class="bg-white p-2 p-md-3 rounded-4 shadow-lg mb-4">
+                <!-- Glass Search Bar (AJAX) -->
+                <div class="ek-glass-hero rounded-4 p-3 mb-3 ek-motion ek-delay-1">
                     <form id="heroAjaxSearchForm" class="row g-2 align-items-center">
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-5">
                             <div class="input-group">
-                                <span class="input-group-text bg-transparent border-0 text-ek-primary">
+                                <span class="input-group-text bg-white border-0 text-ek-deep">
                                     <i class="bi bi-search"></i>
                                 </span>
-                                <input type="text" id="heroKeyword" name="keyword" class="form-control border-0 shadow-none" placeholder="Nama event...">
+                                <input type="text" id="heroKeyword" name="keyword"
+                                       class="form-control bg-white border-0 shadow-none"
+                                       placeholder="Cari seminar, workshop...">
                             </div>
                         </div>
-                        <div class="col-md-3 border-start-md">
-                            <select id="heroVenue" name="venue" class="form-select border-0 shadow-none text-ek-secondary fw-medium">
-                                <option value="all">Semua Lokasi</option>
+                        <div class="col-12 col-sm-6 col-md-4">
+                            <select id="heroVenue" name="venue" class="form-select bg-white border-0 shadow-none">
+                                <option value="all">Semua Venue</option>
                                 @foreach($venues as $venue)
                                     <option value="{{ $venue->id }}">{{ $venue->name }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-3 border-start-md">
-                            <select id="heroCategory" name="category" class="form-select border-0 shadow-none text-ek-secondary fw-medium">
-                                <option value="all">Semua Kategori</option>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat->slug }}">{{ $cat->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <button type="submit" class="btn btn-ek-accent w-100 py-2 rounded-3 shadow-sm">
-                                Search
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <button type="submit" class="btn btn-ek-glossy w-100 py-2 rounded-3">
+                                Cari Tiket
                             </button>
                         </div>
+                        <input type="hidden" id="heroCategory" name="category" value="all">
                     </form>
                 </div>
 
-                <!-- Live Database Counters -->
-                <div class="row g-3 pt-1 text-center text-sm-start">
-                    <div class="col-4">
-                        <div class="fw-extrabold fs-4 text-white"><span class="landing-counter" data-target="{{ $stats['events_count'] }}">0</span>+</div>
-                        <div class="small text-white-50">Event Kampus</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="fw-extrabold fs-4" style="color: #FFD1B8;"><span class="landing-counter" data-target="{{ $stats['students_count'] }}">0</span>+</div>
-                        <div class="small text-white-50">Mahasiswa Aktif</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="fw-extrabold fs-4 text-white"><span class="landing-counter" data-target="{{ $stats['organizers_count'] }}">0</span></div>
-                        <div class="small text-white-50">UKM & Himpunan</div>
-                    </div>
+                <!-- Chip Kategori -->
+                <div class="d-flex flex-wrap align-items-center gap-2 ek-motion ek-delay-2">
+                    <span class="small text-white-50 me-1">Kategori:</span>
+                    <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold quick-cat-chip active btn-light text-ek-deep" data-category="all">
+                        Semua
+                    </button>
+                    @foreach($categories as $cat)
+                        <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold quick-cat-chip btn-outline-light" data-category="{{ $cat->slug }}">
+                            {{ $cat->name }}
+                        </button>
+                    @endforeach
                 </div>
             </div>
 
-            <!-- Right Column: Layered Circular Event Photography -->
-            <div class="col-lg-5 animate-fade-up delay-2">
-                <div class="hero-collage-wrapper">
-                    <div class="hero-ring-decor"></div>
-                    <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=700&q=80"
-                         alt="Seminar & Konferensi Kampus"
-                         class="hero-circle-main animate-float">
-                    <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=400&q=80"
-                         alt="Workshop Mahasiswa"
-                         class="hero-circle-sub-top">
-                    <img src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=400&q=80"
-                         alt="Festival & Kompetisi Kampus"
-                         class="hero-circle-sub-bottom">
+            <!-- Kanan: E-Tiket Miring dengan Animasi Jatuh & Berayun -->
+            <div class="col-lg-5">
+                <div class="ek-hero-ticket-wrap mx-auto" style="max-width: 410px;">
+                    <div class="ek-glass-hero rounded-4 p-4 text-white position-relative">
+                        <div class="position-absolute top-0 end-0 m-3" style="z-index: 4;">
+                            <span class="ek-quota-stamp">
+                                Kuota {{ $spotlightRemaining }} lagi
+                            </span>
+                        </div>
+
+                        <div class="small text-uppercase fw-bold text-white-50 mb-1" style="letter-spacing: 0.08em;">
+                            E-TICKET • ADMIT ONE
+                        </div>
+                        <h4 class="fw-extrabold mb-3 pe-5">
+                            {{ $spotlightEvent->title ?? 'Campus Innovation Summit 2026' }}
+                        </h4>
+
+                        <div class="d-flex flex-column gap-2 small mb-4">
+                            <div>
+                                <i class="bi bi-calendar-event-fill text-warning me-2"></i>
+                                <span>{{ $spotlightEvent ? $spotlightEvent->event_date->translatedFormat('l, d F Y') : 'Sabtu, 24 Oktober 2026' }}</span>
+                            </div>
+                            <div>
+                                <i class="bi bi-geo-alt-fill text-warning me-2"></i>
+                                <span>{{ $spotlightEvent->venue->name ?? 'Auditorium Utama Kampus' }}</span>
+                            </div>
+                        </div>
+
+                        <div style="border-top: 2px dashed rgba(255,255,255,0.45);" class="my-3"></div>
+
+                        <div class="d-flex align-items-center justify-content-between gap-3">
+                            <div>
+                                <div class="small text-white-50">Kode Registrasi</div>
+                                <div class="font-monospace fw-bold fs-5 text-warning">
+                                    EK-{{ $spotlightEvent ? str_pad($spotlightEvent->id, 4, '0', STR_PAD_LEFT) : '2026' }}-PASS
+                                </div>
+                                <div class="small text-white-50">Tunjukkan saat check-in</div>
+                            </div>
+                            <div class="bg-white text-ek-deep rounded-3 p-2 text-center shadow-sm">
+                                <i class="bi bi-qr-code fs-1 d-block lh-1"></i>
+                                <span class="fw-bold" style="font-size: 0.62rem;">SCAN ME</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-
-    <!-- Curved Organic Bottom Shape -->
-    <div class="ek-hero-curve">
-        <svg viewBox="0 0 1440 90" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="width: 100%; height: 65px;">
-            <path d="M0 30C360 95 1080 -15 1440 45V90H0V30Z" fill="#F7F4FF"/>
-        </svg>
-    </div>
 </section>
 
-<!-- 2. FEATURED EVENTS -->
-<section id="featured-events" class="py-5 bg-ek-soft-lavender">
+<hr class="ek-section-perforation">
+
+<!-- 2. DAFTAR ACARA -->
+<section id="featured-events" class="py-5">
     <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 reveal-on-scroll">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 ek-motion">
             <div>
-                <span class="text-uppercase fw-bold small" style="color: var(--ek-accent); letter-spacing: 1px;">
-                    Upcoming Events
+                <span class="ek-ticket-badge text-ek-orange mb-2">
+                    <i class="bi bi-ticket-detailed-fill"></i> BOX OFFICE KAMPUS
                 </span>
-                <h2 class="fw-extrabold text-ek-primary mb-1">Featured Events</h2>
-                <p class="text-ek-secondary mb-0">Kegiatan kampus terbaru yang sedang membuka pendaftaran mahasiswa</p>
+                <h2 class="fw-extrabold mb-1">Daftar Event & Tiket Tersedia</h2>
+                <p class="text-ek-muted mb-0">Pilih kegiatan sesuai minatmu dan amankan kursi sebelum kuota habis.</p>
             </div>
-            <div id="featuredAjaxStatus" class="small text-ek-violet fw-semibold d-none mt-2 mt-md-0">
-                <span class="spinner-border spinner-border-sm me-1"></span> Memuat hasil pencarian...
+            <div id="featuredAjaxStatus" class="small fw-semibold text-ek-violet d-none">
+                <span class="spinner-border spinner-border-sm me-1"></span> Menyaring tiket...
             </div>
         </div>
 
@@ -122,229 +148,148 @@
             @include('events.partials.featured-cards', ['events' => $featuredEvents])
         </div>
 
-        <div class="text-center mt-5 reveal-on-scroll">
-            <a href="{{ route('events.index') }}" class="btn btn-ek-accent px-5 py-3 rounded-pill shadow-sm">
-                See More Events <i class="bi bi-arrow-right ms-2"></i>
+        <div class="text-center mt-5 ek-motion">
+            <a href="{{ route('events.index') }}" class="btn btn-ek-glossy rounded-pill px-5 py-3">
+                Lihat Semua Event Kampus <i class="bi bi-arrow-right"></i>
             </a>
         </div>
     </div>
 </section>
 
-<!-- 3. EVENT CATEGORIES -->
-<section id="kategori" class="py-5 bg-white">
+<hr class="ek-section-perforation">
+
+<!-- 3. CARA KERJA 3 LANGKAH -->
+<section id="cara-kerja" class="py-5">
     <div class="container">
-        <div class="text-center mx-auto mb-5 reveal-on-scroll" style="max-width: 640px;">
-            <span class="badge badge-ek-lavender rounded-pill px-3 py-2 mb-2">Jelajahi Minat & Bakat</span>
-            <h2 class="fw-extrabold text-ek-primary">Event Categories</h2>
-            <p class="text-ek-secondary mb-0">Temukan kegiatan kampus berdasarkan kategori akademik, teknologi, seni, maupun organisasi.</p>
+        <div class="text-center mx-auto mb-5 ek-motion" style="max-width: 600px;">
+            <span class="ek-ticket-badge text-ek-violet mb-2">ALUR PRAKTIS</span>
+            <h2 class="fw-extrabold">Cara Kerja EVENT.KITA</h2>
+            <p class="text-ek-muted mb-0">Tiga langkah cepat dari pencarian acara hingga masuk ke ruangan kegiatan.</p>
         </div>
 
-        @php
-            $presetBadges = [
-                ['label' => 'Seminar', 'icon' => 'bi-mic-fill', 'bg' => '#EDE9FE', 'color' => '#5722A6'],
-                ['label' => 'Workshop', 'icon' => 'bi-laptop-fill', 'bg' => '#FFE4D6', 'color' => '#FF6B35'],
-                ['label' => 'Competition', 'icon' => 'bi-trophy-fill', 'bg' => '#E0E7FF', 'color' => '#4338CA'],
-                ['label' => 'Technology', 'icon' => 'bi-cpu-fill', 'bg' => '#F3E8FF', 'color' => '#8238CF'],
-                ['label' => 'Arts & Culture', 'icon' => 'bi-palette-fill', 'bg' => '#FCE7F3', 'color' => '#BE185D'],
-                ['label' => 'Organization', 'icon' => 'bi-people-fill', 'bg' => '#DCFCE7', 'color' => '#15803D'],
-            ];
-        @endphp
-
-        <div class="row g-3">
-            @if($categories->count() > 0)
-                @foreach($categories as $index => $cat)
-                    @php
-                        $style = $presetBadges[$index % count($presetBadges)];
-                        $delayClass = 'reveal-delay-' . (($index % 5) + 1);
-                    @endphp
-                    <div class="col-6 col-md-4 col-lg-2 reveal-on-scroll {{ $delayClass }}">
-                        <button type="button"
-                                class="btn w-100 h-100 p-4 bg-white category-tile text-center quick-cat-filter"
-                                data-category="{{ $cat->slug }}">
-                            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-4"
-                                 style="width: 56px; height: 56px; background-color: {{ $style['bg'] }}; color: {{ $style['color'] }}; font-size: 1.5rem;">
-                                <i class="bi {{ $style['icon'] }}"></i>
-                            </div>
-                            <div class="fw-bold small mb-1" style="color: var(--ek-dark-text);">{{ $cat->name }}</div>
-                            <div class="small text-ek-secondary">{{ $cat->events_count }} Event</div>
-                        </button>
+        <div class="row g-4 position-relative">
+            <div class="col-md-4 ek-motion ek-delay-1">
+                <div class="ek-glass-card rounded-4 p-4 h-100 text-center">
+                    <div class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center text-white fw-extrabold fs-4"
+                         style="width: 58px; height: 58px; background: linear-gradient(180deg, #FF844B, #FF6B2C);">
+                        1
                     </div>
-                @endforeach
-            @else
-                @foreach($presetBadges as $index => $style)
-                    @php $delayClass = 'reveal-delay-' . (($index % 5) + 1); @endphp
-                    <div class="col-6 col-md-4 col-lg-2 reveal-on-scroll {{ $delayClass }}">
-                        <a href="{{ route('events.index') }}" class="btn w-100 h-100 p-4 bg-white category-tile text-center text-decoration-none">
-                            <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-4"
-                                 style="width: 56px; height: 56px; background-color: {{ $style['bg'] }}; color: {{ $style['color'] }}; font-size: 1.5rem;">
-                                <i class="bi {{ $style['icon'] }}"></i>
-                            </div>
-                            <div class="fw-bold small mb-1" style="color: var(--ek-dark-text);">{{ $style['label'] }}</div>
-                            <div class="small text-ek-secondary">Jelajah</div>
+                    <h5 class="fw-bold">Daftar Event</h5>
+                    <p class="small text-ek-muted mb-0">Cari seminar atau workshop favoritmu, cek sisa kuota secara real-time, lalu klik tombol Daftar.</p>
+                </div>
+            </div>
+
+            <div class="col-md-4 ek-motion ek-delay-2">
+                <div class="ek-glass-card rounded-4 p-4 h-100 text-center">
+                    <div class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center text-white fw-extrabold fs-4"
+                         style="width: 58px; height: 58px; background: linear-gradient(180deg, #7E52EB, #6D3FE0);">
+                        2
+                    </div>
+                    <h5 class="fw-bold">Ambil E-Tiket</h5>
+                    <p class="small text-ek-muted mb-0">E-Tiket digital dengan kode registrasi unik dan QR otomatis terbit di dashboard Mahasiswa dan siap cetak.</p>
+                </div>
+            </div>
+
+            <div class="col-md-4 ek-motion ek-delay-3">
+                <div class="ek-glass-card rounded-4 p-4 h-100 text-center">
+                    <div class="mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center text-white fw-extrabold fs-4"
+                         style="width: 58px; height: 58px; background: linear-gradient(180deg, #4B23A8, #2B0F6B);">
+                        3
+                    </div>
+                    <h5 class="fw-bold">Scan di Lokasi</h5>
+                    <p class="small text-ek-muted mb-0">Tunjukkan E-Tiket ke panitia di pintu masuk untuk validasi presensi kehadiran dan akses materi acara.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@guest
+<hr class="ek-section-perforation">
+
+<!-- 4. TAB PERAN (HANYA MUNCUL SAAT GUEST / BELUM LOGIN) -->
+<section id="peran-portal" class="py-5">
+    <div class="container">
+        <div class="text-center mx-auto mb-4 ek-motion" style="max-width: 620px;">
+            <span class="ek-ticket-badge text-ek-orange mb-2">EKOSISTEM TERPADU</span>
+            <h2 class="fw-extrabold">Satu Platform untuk Tiga Peran Kampus</h2>
+        </div>
+
+        <ul class="nav nav-pills justify-content-center gap-2 mb-4 ek-motion ek-delay-1" id="rolePreviewTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active rounded-pill px-4 fw-semibold" id="tab-mhs" data-bs-toggle="pill" data-bs-target="#pane-mhs" type="button" role="tab">
+                    <i class="bi bi-mortarboard-fill me-1"></i> Mahasiswa
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-4 fw-semibold" id="tab-panitia" data-bs-toggle="pill" data-bs-target="#pane-panitia" type="button" role="tab">
+                    <i class="bi bi-building me-1"></i> Panitia / UKM
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-4 fw-semibold" id="tab-admin" data-bs-toggle="pill" data-bs-target="#pane-admin" type="button" role="tab">
+                    <i class="bi bi-shield-lock-fill me-1"></i> Administrator
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content mx-auto ek-motion ek-motion-scale ek-delay-2" style="max-width: 820px;">
+            <div class="tab-pane fade show active" id="pane-mhs" role="tabpanel">
+                <div class="ek-glass-card rounded-4 p-4 p-md-5">
+                    <h4 class="fw-bold mb-2">Portal Mahasiswa</h4>
+                    <p class="text-ek-muted mb-3">Kelola seluruh tiket kegiatanmu, pantau kalender jadwal kuliah & acara kampus, serta simpan bukti riwayat kehadiran.</p>
+                    <a href="{{ route('register') }}" class="btn btn-ek-glossy rounded-pill px-4">Daftar sebagai Mahasiswa</a>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="pane-panitia" role="tabpanel">
+                <div class="ek-glass-card rounded-4 p-4 p-md-5">
+                    <h4 class="fw-bold mb-2">Portal Panitia & Organisasi</h4>
+                    <p class="text-ek-muted mb-3">Ajukan proposal kegiatan secara daring, atur kuota & poster publikasi, ekspor daftar peserta CSV, hingga kirim laporan LPJ.</p>
+                    <a href="{{ route('register') }}" class="btn btn-ek-glossy rounded-pill px-4">Daftar sebagai Panitia</a>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="pane-admin" role="tabpanel">
+                <div class="ek-glass-card rounded-4 p-4 p-md-5">
+                    <h4 class="fw-bold mb-2">Portal Administrator Kemahasiswaan</h4>
+                    <p class="text-ek-muted mb-3">Tinjau kelayakan proposal kegiatan, kelola pemakaian ruangan/venue kampus, verifikasi LPJ, dan audit log aktivitas sistem.</p>
+                    <a href="{{ route('login') }}" class="btn btn-ek-violet rounded-pill px-4">Masuk ke Portal Admin</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 5. BANNER AJAKAN UNTUK PANITIA (HANYA MUNCUL SAAT GUEST / BELUM LOGIN) -->
+<section class="py-5">
+    <div class="container">
+        <div class="ek-hero-stage rounded-4 p-4 p-md-5 text-white position-relative overflow-hidden ek-motion ek-motion-scale">
+            <div class="ek-blob-orange" style="right: -40px; bottom: -80px;"></div>
+            <div class="ek-glass-hero rounded-4 p-4 p-md-5 position-relative" style="z-index: 2;">
+                <div class="row align-items-center g-4">
+                    <div class="col-lg-8">
+                        <span class="ek-ticket-badge text-warning mb-2">UNTUK UKM, HIMPUNAN & BEM</span>
+                        <h2 class="fw-extrabold mb-2">Punya Acara Kampus Mendatang?</h2>
+                        <p class="text-white-50 mb-0">
+                            Ajukan proposal kegiatanmu sekarang, terbitkan E-Tiket resmi untuk peserta, dan kelola presensi acara secara digital tanpa antrean panjang.
+                        </p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        <a href="{{ route('register') }}" class="btn btn-ek-glossy rounded-pill px-4 py-3">
+                            Ajukan Proposal Event <i class="bi bi-arrow-right"></i>
                         </a>
                     </div>
-                @endforeach
-            @endif
-        </div>
-    </div>
-</section>
-
-<!-- 4. POPULAR EVENTS -->
-<section class="py-5 bg-ek-soft-lavender">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 reveal-on-scroll">
-            <div>
-                <span class="text-uppercase fw-bold small" style="color: var(--ek-violet); letter-spacing: 1px;">Paling Diminati Mahasiswa</span>
-                <h2 class="fw-extrabold text-ek-primary mb-1">Popular Events</h2>
-                <p class="text-ek-secondary mb-0">Kegiatan kampus dengan antusiasme pendaftar tertinggi</p>
-            </div>
-            <a href="{{ route('events.index') }}" class="btn btn-outline-ek-primary rounded-pill px-4 mt-3 mt-md-0">
-                Semua Event <i class="bi bi-arrow-up-right ms-1"></i>
-            </a>
-        </div>
-
-        <div class="row g-4">
-            @include('events.partials.featured-cards', ['events' => $popularEvents])
-        </div>
-    </div>
-</section>
-
-<!-- 5. WHY EVENT.KITA? -->
-<section id="tentang" class="py-5 bg-white">
-    <div class="container">
-        <div class="text-center mx-auto mb-5 reveal-on-scroll" style="max-width: 660px;">
-            <span class="badge badge-ek-accent rounded-pill px-3 py-2 mb-2">Keunggulan Platform</span>
-            <h2 class="fw-extrabold text-ek-primary">Why EVENT.KITA?</h2>
-            <p class="text-ek-secondary mb-0">Dirancang khusus untuk mempermudah mahasiswa menemukan peluang pengembangan diri sekaligus membantu panitia mengelola acara secara tertib.</p>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-md-4 reveal-on-scroll reveal-delay-1">
-                <div class="card stat-card border-0 shadow-sm rounded-4 p-4 h-100">
-                    <div class="stat-icon-box mb-3" style="background-color: #EDE9FE; color: var(--ek-primary);">
-                        <i class="bi bi-lightning-charge-fill"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2">Pendaftaran Satu Klik & E-Tiket</h5>
-                    <p class="text-ek-secondary small mb-0">Mahasiswa dapat mendaftar seminar atau workshop secara instan, memantau sisa kursi real-time, dan mengunduh E-Tiket resmi siap cetak.</p>
-                </div>
-            </div>
-            <div class="col-md-4 reveal-on-scroll reveal-delay-2">
-                <div class="card stat-card border-0 shadow-sm rounded-4 p-4 h-100">
-                    <div class="stat-icon-box mb-3" style="background-color: #FFE4D6; color: var(--ek-accent);">
-                        <i class="bi bi-kanban-fill"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2">Alur Proposal & Panitia Terpadu</h5>
-                    <p class="text-ek-secondary small mb-0">UKM dan himpunan mengajukan proposal, mencatat presensi kehadiran peserta, mengekspor data CSV, hingga mengunggah LPJ dalam satu portal.</p>
-                </div>
-            </div>
-            <div class="col-md-4 reveal-on-scroll reveal-delay-3">
-                <div class="card stat-card border-0 shadow-sm rounded-4 p-4 h-100">
-                    <div class="stat-icon-box mb-3" style="background-color: #F3E8FF; color: var(--ek-violet);">
-                        <i class="bi bi-calendar2-check-fill"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2">Kalender Jadwal & Dokumentasi</h5>
-                    <p class="text-ek-secondary small mb-0">Seluruh event yang diikuti tersusun otomatis dalam kalender pribadi mahasiswa lengkap dengan arsip materi dan dokumentasi pasca-acara.</p>
                 </div>
             </div>
         </div>
     </div>
 </section>
-
-<!-- 6. CAMPUS EVENT GALLERY -->
-<section class="py-5 bg-ek-soft-lavender">
-    <div class="container">
-        <div class="text-center mx-auto mb-5 reveal-on-scroll" style="max-width: 620px;">
-            <span class="text-uppercase fw-bold small" style="color: var(--ek-accent); letter-spacing: 1px;">Momen & Kolaborasi</span>
-            <h2 class="fw-extrabold text-ek-primary">Campus Event Gallery</h2>
-            <p class="text-ek-secondary mb-0">Potret keseruan seminar nasional, workshop teknologi, dan kompetisi mahasiswa di lingkungan kampus.</p>
-        </div>
-
-        @php
-            $defaultGallery = [
-                ['img' => 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80', 'title' => 'Seminar Nasional & Kuliah Umum'],
-                ['img' => 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=800&q=80', 'title' => 'Workshop & Pelatihan Praktis'],
-                ['img' => 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=800&q=80', 'title' => 'Hackathon & Kompetisi Inovasi'],
-                ['img' => 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80', 'title' => 'Festival Seni & Organisasi'],
-            ];
-        @endphp
-
-        <div class="row g-4">
-            @if($galleryDocs->count() > 0)
-                @foreach($galleryDocs as $idx => $doc)
-                    @php $delayClass = 'reveal-delay-' . (($idx % 4) + 1); @endphp
-                    <div class="col-sm-6 col-lg-3 reveal-on-scroll reveal-zoom {{ $delayClass }}">
-                        <div class="gallery-tile shadow-sm">
-                            <img src="{{ asset('storage/' . $doc->file_path) }}" alt="{{ $doc->title }}">
-                            <div class="position-absolute bottom-0 start-0 end-0 p-3 text-white" style="background: linear-gradient(to top, rgba(41,36,58,0.88), transparent);">
-                                <div class="fw-bold small">{{ $doc->title }}</div>
-                                <div style="font-size: 0.72rem;" class="text-white-50">{{ $doc->event->title ?? 'Dokumentasi Kampus' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            @else
-                @foreach($defaultGallery as $idx => $item)
-                    @php $delayClass = 'reveal-delay-' . (($idx % 4) + 1); @endphp
-                    <div class="col-sm-6 col-lg-3 reveal-on-scroll reveal-zoom {{ $delayClass }}">
-                        <div class="gallery-tile shadow-sm">
-                            <img src="{{ $item['img'] }}" alt="{{ $item['title'] }}">
-                            <div class="position-absolute bottom-0 start-0 end-0 p-3 text-white" style="background: linear-gradient(to top, rgba(41,36,58,0.88), transparent);">
-                                <div class="fw-bold small">{{ $item['title'] }}</div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            @endif
-        </div>
-    </div>
-</section>
-
-<!-- 7. CALL TO ACTION -->
-<section class="py-5 bg-white">
-    <div class="container">
-        <div class="rounded-4 p-4 p-md-5 text-white shadow-lg position-relative overflow-hidden reveal-on-scroll reveal-zoom" style="background: linear-gradient(135deg, #5722A6 0%, #8238CF 70%, #FF6B35 145%);">
-            <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
-                <div class="col-lg-8">
-                    <h2 class="fw-extrabold mb-2">Siap Memperluas Pengalaman Kampusmu?</h2>
-                    <p class="text-white-50 mb-0">
-                        Bergabung bersama ribuan mahasiswa lainnya untuk mengikuti seminar inspiratif, mengasah keterampilan di workshop, atau mendaftarkan kegiatan organisasimu.
-                    </p>
-                </div>
-                <div class="col-lg-4 text-lg-end">
-                    <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                        <a href="{{ route('events.index') }}" class="btn btn-ek-accent px-4 py-3 rounded-pill shadow">
-                            Jelajah Event Sekarang
-                        </a>
-                        @guest
-                            <a href="{{ route('register') }}" class="btn btn-light text-ek-primary fw-bold px-4 py-3 rounded-pill">
-                                Buat Akun
-                            </a>
-                        @endguest
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+@endguest
 @endsection
 
 @push('scripts')
 <script>
 $(function () {
-    // Counter statistik dari database
-    $('.landing-counter').each(function () {
-        const $el = $(this);
-        const target = parseInt($el.data('target'), 10) || 0;
-        $({ countNum: 0 }).animate({ countNum: target }, {
-            duration: 1100,
-            easing: 'swing',
-            step: function () { $el.text(Math.floor(this.countNum)); },
-            complete: function () { $el.text(target); }
-        });
-    });
-
-    // AJAX Filter dari Hero Search Bar & Category Cards
-    function runHeroFilter(scrollToResults = true) {
+    function runHeroFilter(scrollToResults = false) {
         const keyword = $('#heroKeyword').val();
         const venue = $('#heroVenue').val();
         const category = $('#heroCategory').val();
@@ -357,13 +302,13 @@ $(function () {
             data: { keyword: keyword, venue: venue, category: category },
             success: function (response) {
                 $('#featuredEventsGrid').html(response.html);
-                if (typeof window.initScrollReveal === 'function') {
-                    window.initScrollReveal();
+                if (typeof window.initEkMotion === 'function') {
+                    window.initEkMotion();
                 }
                 if (scrollToResults) {
                     $('html, body').animate({
                         scrollTop: $('#featured-events').offset().top - 85
-                    }, 400);
+                    }, 350);
                 }
             },
             complete: function () {
@@ -377,16 +322,28 @@ $(function () {
         runHeroFilter(true);
     });
 
-    $('.quick-cat-filter').on('click', function () {
-        const catSlug = $(this).data('category');
-        $('#heroCategory').val(catSlug);
-        runHeroFilter(true);
+    $('#heroVenue').on('change', function () {
+        runHeroFilter(false);
+    });
+
+    $('.quick-cat-chip').on('click', function () {
+        $('.quick-cat-chip')
+            .removeClass('active btn-light text-ek-deep')
+            .addClass('btn-outline-light');
+        $(this)
+            .addClass('active btn-light text-ek-deep')
+            .removeClass('btn-outline-light');
+
+        $('#heroCategory').val($(this).data('category'));
+        runHeroFilter(false);
     });
 
     $(document).on('click', '#resetHeroFilterBtn', function () {
         $('#heroKeyword').val('');
         $('#heroVenue').val('all');
         $('#heroCategory').val('all');
+        $('.quick-cat-chip').removeClass('active btn-light text-ek-deep').addClass('btn-outline-light');
+        $('.quick-cat-chip[data-category="all"]').addClass('active btn-light text-ek-deep').removeClass('btn-outline-light');
         runHeroFilter(false);
     });
 });

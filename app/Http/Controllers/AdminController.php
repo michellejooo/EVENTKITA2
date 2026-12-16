@@ -14,6 +14,8 @@ use App\Models\Venue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -21,17 +23,29 @@ class AdminController extends Controller
 {
     public function dashboard(): View
     {
+        $events = Event::with(['organizer', 'category', 'venue'])
+            ->orderByRaw("FIELD(status, 'pending', 'published', 'ongoing', 'draft', 'completed', 'rejected', 'cancelled')")
+            ->latest()
+            ->get();
+
+        $pendingCount = $events->where('status', 'pending')->count();
+        $publishedCount = $events->where('status', 'published')->count();
+        $totalRevenue = Schema::hasColumn('registrations', 'amount_paid')
+            ? Registration::where('status', '!=', 'cancelled')->sum('amount_paid')
+            : 0;
+
         $stats = [
             'total_users' => User::count(),
             'mahasiswa_count' => User::where('role', 'mahasiswa')->count(),
             'panitia_count' => User::where('role', 'panitia')->count(),
             'admin_count' => User::where('role', 'admin')->count(),
-            'pending_proposals' => Proposal::where('status', 'pending')->count(),
-            'total_events' => Event::count(),
-            'published_events' => Event::where('status', 'published')->count(),
+            'pending_proposals' => $pendingCount,
+            'total_events' => $events->count(),
+            'published_events' => $publishedCount,
             'total_registrations' => Registration::where('status', '!=', 'cancelled')->count(),
             'venues_count' => Venue::where('status', 'available')->count(),
             'categories_count' => Category::where('status', 'active')->count(),
+            'total_revenue' => $totalRevenue,
         ];
 
         $pendingProposals = Proposal::with(['organizer', 'category', 'venue'])
@@ -45,7 +59,20 @@ class AdminController extends Controller
             ->take(6)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'pendingProposals', 'recentLogs'));
+        $notifications = Schema::hasTable('app_notifications')
+            ? DB::table('app_notifications')->where('user_id', Auth::id())->orderByDesc('id')->limit(5)->get()
+            : collect();
+
+        return view('admin.dashboard', compact(
+            'stats',
+            'events',
+            'pendingCount',
+            'publishedCount',
+            'totalRevenue',
+            'pendingProposals',
+            'recentLogs',
+            'notifications'
+        ));
     }
 
     // --- USERS MANAGEMENT ---
@@ -224,7 +251,7 @@ class AdminController extends Controller
         return back()->with('success', 'Data venue berhasil diperbarui.');
     }
 
-    // --- PROPOSALS APPROVAL ---
+    // --- PROPOSALS & EVENTS APPROVAL ---
     public function proposals(Request $request): View
     {
         $query = Proposal::with(['organizer', 'category', 'venue', 'reviewer'])->latest();
@@ -262,7 +289,70 @@ class AdminController extends Controller
             'entity_id' => $proposal->id,
         ]);
 
+        if (Schema::hasTable('app_notifications')) {
+            DB::table('app_notifications')->insert([
+                'user_id' => $proposal->organizer_id,
+                'title' => 'Status Proposal: ' . strtoupper($validated['status']),
+                'message' => "Proposal \"{$proposal->event_title}\" telah di-{$validated['status']} oleh Admin.",
+                'is_read' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
         return back()->with('success', "Proposal \"{$proposal->event_title}\" berhasil di-{$validated['status']}.");
+    }
+
+    public function approveEvent(Event $event): RedirectResponse
+    {
+        $event->update(['status' => 'published']);
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'APPROVE_EVENT',
+            'description' => "Admin menyetujui dan mempublikasikan event \"{$event->title}\".",
+            'entity_type' => 'Event',
+            'entity_id' => $event->id,
+        ]);
+
+        if (Schema::hasTable('app_notifications')) {
+            DB::table('app_notifications')->insert([
+                'user_id' => $event->organizer_id,
+                'title' => 'Proposal Event Disetujui!',
+                'message' => "Proposal event \"{$event->title}\" telah disetujui dan resmi tayang di portal EVENT.KITA.",
+                'is_read' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', "Proposal \"{$event->title}\" berhasil disetujui & dipublikasikan.");
+    }
+
+    public function rejectEvent(Event $event): RedirectResponse
+    {
+        $event->update(['status' => 'rejected']);
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'REJECT_EVENT',
+            'description' => "Admin menolak proposal event \"{$event->title}\".",
+            'entity_type' => 'Event',
+            'entity_id' => $event->id,
+        ]);
+
+        if (Schema::hasTable('app_notifications')) {
+            DB::table('app_notifications')->insert([
+                'user_id' => $event->organizer_id,
+                'title' => 'Proposal Event Ditolak',
+                'message' => "Proposal event \"{$event->title}\" belum dapat disetujui. Silakan periksa kembali rincian acara.",
+                'is_read' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', "Proposal \"{$event->title}\" telah ditolak.");
     }
 
     // --- ALL EVENTS ---
@@ -275,7 +365,7 @@ class AdminController extends Controller
     public function updateEventStatus(Request $request, Event $event): RedirectResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:draft,published,ongoing,completed,cancelled'],
+            'status' => ['required', 'in:pending,draft,published,ongoing,completed,rejected,cancelled'],
         ]);
 
         $event->update(['status' => $validated['status']]);
@@ -298,11 +388,32 @@ class AdminController extends Controller
         return view('admin.documentations', compact('documentations'));
     }
 
-    // --- REPORTS LPJ ---
+    // --- REPORTS (TIKET PEMBAYARAN + LPJ) ---
+    public function paymentReport(): View
+    {
+        $transactions = Registration::with(['event.organizer', 'user'])
+            ->where('status', '!=', 'cancelled')
+            ->latest()
+            ->get();
+
+        $totalGross = $transactions->sum(fn ($t) => ($t->amount_paid ?? 0) + ($t->discount_amount ?? 0));
+        $totalDiscount = $transactions->sum('discount_amount');
+        $totalNet = $transactions->sum('amount_paid');
+
+        $reports = ActivityReport::with(['event', 'organizer', 'reviewer'])->latest()->get();
+
+        return view('admin.reports', compact(
+            'transactions',
+            'totalGross',
+            'totalDiscount',
+            'totalNet',
+            'reports'
+        ));
+    }
+
     public function reports(): View
     {
-        $reports = ActivityReport::with(['event', 'organizer', 'reviewer'])->latest()->get();
-        return view('admin.reports', compact('reports'));
+        return $this->paymentReport();
     }
 
     public function reviewReport(Request $request, ActivityReport $report): RedirectResponse

@@ -1,513 +1,625 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap');
-@import "bootstrap/dist/css/bootstrap.min.css";
-@import "bootstrap-icons/font/bootstrap-icons.css";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap');
 
 :root {
-    --ek-primary: #5722A6;
-    --ek-primary-hover: #451987;
-    --ek-violet: #8238CF;
-    --ek-lavender: #B7A1F5;
-    --ek-soft-lavender: #F7F4FF;
-    --ek-accent: #FF6B35;
-    --ek-accent-hover: #E85A26;
-    --ek-bg: #FFFFFF;
-    --ek-dark-text: #29243A;
-    --ek-secondary-text: #777487;
+    --deep: #2B0F6B;
+    --violet: #6D3FE0;
+    --lavender: #F3EEFF;
+    --orange: #FF6B2C;
+    --orange-dark: #E04E10;
+    --ink: #1B1233;
+
+    --surface: #FFFFFF;
+    --surface-muted: #FAF8FF;
+    --text-muted: #52486E;
+    --border-subtle: rgba(43, 15, 107, 0.12);
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.55);
+    --shadow-layered: 0 4px 12px rgba(43, 15, 107, 0.06),
+                      0 16px 32px -8px rgba(43, 15, 107, 0.14),
+                      0 1px 2px rgba(27, 18, 51, 0.08);
 }
 
+@media (prefers-color-scheme: dark) {
+    :root {
+        --lavender: #120B24;
+        --ink: #F5F2FF;
+        --surface: #1B1233;
+        --surface-muted: #231842;
+        --text-muted: #B9B0D4;
+        --border-subtle: rgba(255, 255, 255, 0.14);
+        --glass-bg: rgba(27, 18, 51, 0.74);
+        --glass-border: rgba(255, 255, 255, 0.22);
+        --shadow-layered: 0 6px 16px rgba(0, 0, 0, 0.35),
+                          0 20px 40px -10px rgba(0, 0, 0, 0.55);
+    }
+}
+
+/* =========================================================
+   BASE TYPOGRAPHY & FOCUS ACCESSIBILITY
+   ========================================================= */
 body {
-    font-family: 'Inter', sans-serif;
-    color: var(--ek-dark-text);
-    background-color: var(--ek-bg);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    line-height: 1.6;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--lavender);
+    color: var(--ink);
+    overflow-x: hidden;
 }
 
-h1, h2, h3, h4, h5, h6, .navbar-brand, .btn, .nav-link {
+h1, h2, h3, h4, h5, h6, .font-display {
     font-family: 'Poppins', sans-serif;
+    letter-spacing: -0.015em;
 }
 
-.fw-extrabold {
-    font-weight: 800 !important;
+:focus-visible {
+    outline: 3px solid var(--orange) !important;
+    outline-offset: 3px !important;
+    border-radius: 6px;
 }
 
-.bg-ek-primary {
-    background-color: var(--ek-primary) !important;
+/* =========================================================
+   MOTION SYSTEM (SCROLL REVEAL, STAGGER, BLOB DRIFT & TICKET)
+   ========================================================= */
+.ek-motion {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.68s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
 }
 
-.bg-ek-soft-lavender {
-    background-color: var(--ek-soft-lavender) !important;
+.ek-motion.ek-motion-left {
+    transform: translateX(-32px);
 }
 
-.text-ek-primary {
-    color: var(--ek-primary) !important;
+.ek-motion.ek-motion-right {
+    transform: translateX(32px);
 }
 
-.text-ek-violet {
-    color: var(--ek-violet) !important;
+.ek-motion.ek-motion-scale {
+    transform: scale(0.95) translateY(18px);
 }
 
-.text-ek-secondary {
-    color: var(--ek-secondary-text) !important;
+.ek-motion.is-visible {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
 }
 
-.btn-ek-primary {
-    background-color: var(--ek-primary);
-    border-color: var(--ek-primary);
-    color: #FFFFFF;
-    font-weight: 600;
-    transition: all 0.25s ease;
+.ek-delay-1 { transition-delay: 0.07s; }
+.ek-delay-2 { transition-delay: 0.14s; }
+.ek-delay-3 { transition-delay: 0.21s; }
+.ek-delay-4 { transition-delay: 0.28s; }
+
+@keyframes ek-blob-drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(18px, -16px) scale(1.06); }
 }
 
-.btn-ek-primary:hover {
-    background-color: var(--ek-primary-hover);
-    border-color: var(--ek-primary-hover);
-    color: #FFFFFF;
-    transform: translateY(-2px);
+@keyframes ek-ticket-drop-swing {
+    0% {
+        opacity: 0;
+        transform: translateY(-60px) rotate(-11deg);
+    }
+    55% {
+        opacity: 1;
+        transform: translateY(6px) rotate(-2deg);
+    }
+    80% {
+        transform: translateY(-2px) rotate(-6.5deg);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) rotate(-5deg);
+    }
 }
 
-.btn-ek-accent {
-    background-color: var(--ek-accent);
-    border-color: var(--ek-accent);
-    color: #FFFFFF;
-    font-weight: 600;
-    transition: all 0.25s ease;
-}
-
-.btn-ek-accent:hover {
-    background-color: var(--ek-accent-hover);
-    border-color: var(--ek-accent-hover);
-    color: #FFFFFF;
-    transform: translateY(-2px);
-}
-
-.btn-outline-ek-primary {
-    border: 1.5px solid var(--ek-primary);
-    color: var(--ek-primary);
-    font-weight: 600;
-    background-color: transparent;
-    transition: all 0.25s ease;
-}
-
-.btn-outline-ek-primary:hover {
-    background-color: var(--ek-primary);
-    color: #FFFFFF;
-}
-
-.badge-ek-lavender {
-    background-color: rgba(130, 56, 207, 0.12);
-    color: var(--ek-primary);
-    font-weight: 600;
-}
-
-.badge-ek-accent {
-    background-color: rgba(255, 107, 53, 0.14);
-    color: var(--ek-accent);
-    font-weight: 600;
-}
-
-/* =========================================
-   HERO PURPLE & LAYERED CIRCULAR PHOTOS
-   ========================================= */
-.ek-hero-section {
-    background: linear-gradient(135deg, #5722A6 0%, #8238CF 65%, #9B51E0 100%);
-    color: #FFFFFF;
+/* =========================================================
+   GLOSSY & GLASSMORPHISM SURFACES
+   ========================================================= */
+.ek-glass-hero {
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6),
+                0 12px 32px rgba(15, 5, 42, 0.28),
+                0 28px 60px -12px rgba(15, 5, 42, 0.45);
     position: relative;
     overflow: hidden;
-    padding-bottom: 5.5rem;
 }
 
-.ek-hero-curve {
+.ek-glass-hero::before {
+    content: "";
     position: absolute;
-    bottom: -1px;
-    left: 0;
-    width: 100%;
-    overflow: hidden;
-    line-height: 0;
+    inset: 0;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%);
     pointer-events: none;
 }
 
-.ek-hero-blob-1 {
-    position: absolute;
-    width: 480px;
-    height: 480px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(183, 161, 245, 0.25) 0%, rgba(183, 161, 245, 0) 70%);
-    top: -120px;
-    right: -80px;
-    pointer-events: none;
-}
-
-.ek-hero-blob-2 {
-    position: absolute;
-    width: 320px;
-    height: 320px;
-    border-radius: 50%;
-    background: rgba(255, 107, 53, 0.16);
-    bottom: 40px;
-    left: -90px;
-    filter: blur(18px);
-    pointer-events: none;
-}
-
-.hero-collage-wrapper {
+.ek-glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), var(--shadow-layered);
     position: relative;
-    min-height: 410px;
-    display: flex;
+    overflow: hidden;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+
+.ek-glass-card:hover {
+    transform: translateY(-3px);
+}
+
+.ek-glass-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 45%);
+    pointer-events: none;
+}
+
+/* =========================================================
+   GLOSSY ORANGE PRIMARY BUTTON + ONE-TIME HOVER SHEEN
+   ========================================================= */
+.btn-ek-glossy {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.45rem;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    background: linear-gradient(180deg, #FF844B 0%, var(--orange) 52%, var(--orange-dark) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+                0 8px 22px -4px rgba(255, 107, 44, 0.55),
+                0 2px 6px rgba(43, 15, 107, 0.18);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.hero-circle-main {
-    width: 310px;
-    height: 310px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 8px solid rgba(255, 255, 255, 0.22);
-    box-shadow: 0 24px 48px rgba(34, 12, 74, 0.35);
+.btn-ek-glossy::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 100%);
+    pointer-events: none;
+}
+
+.btn-ek-glossy::after {
+    content: "";
+    position: absolute;
+    top: -20%;
+    left: -130%;
+    width: 75%;
+    height: 140%;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.58) 50%, rgba(255, 255, 255, 0) 100%);
+    transform: translateX(0);
+    pointer-events: none;
+}
+
+.btn-ek-glossy:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75),
+                0 12px 28px -4px rgba(255, 107, 44, 0.7),
+                0 4px 10px rgba(43, 15, 107, 0.22);
+}
+
+.btn-ek-glossy:hover::after {
+    animation: ek-sheen-sweep 0.65s ease forwards;
+}
+
+@keyframes ek-sheen-sweep {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(340%); }
+}
+
+.btn-ek-violet {
+    background: linear-gradient(180deg, #7E52EB 0%, var(--violet) 55%, var(--deep) 100%);
+    color: #FFFFFF !important;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+                0 6px 18px -4px rgba(109, 63, 224, 0.48);
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.btn-ek-violet:hover {
+    color: #FFFFFF !important;
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+}
+
+/* =========================================================
+   STICKY GLASS NAVBAR
+   ========================================================= */
+.ek-navbar {
+    background: rgba(43, 15, 107, 0.65);
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    transition: background-color 0.25s ease, box-shadow 0.25s ease, backdrop-filter 0.25s ease;
+}
+
+.ek-navbar.is-scrolled {
+    background: rgba(43, 15, 107, 0.92);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: 0 8px 28px rgba(15, 5, 42, 0.35);
+    border-bottom-color: rgba(255, 255, 255, 0.25);
+}
+
+/* =========================================================
+   HERO BACKGROUND & SWINGING E-TICKET
+   ========================================================= */
+.ek-hero-stage {
+    background: radial-gradient(circle at 15% 20%, #3E1796 0%, var(--deep) 60%, #190742 100%);
     position: relative;
-    z-index: 2;
-}
-
-.hero-circle-sub-top {
-    width: 145px;
-    height: 145px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 6px solid #FFFFFF;
-    box-shadow: 0 14px 30px rgba(34, 12, 74, 0.28);
-    position: absolute;
-    top: 10px;
-    right: 12px;
-    z-index: 3;
-}
-
-.hero-circle-sub-bottom {
-    width: 130px;
-    height: 130px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 6px solid #FF6B35;
-    box-shadow: 0 14px 30px rgba(34, 12, 74, 0.28);
-    position: absolute;
-    bottom: 18px;
-    left: 16px;
-    z-index: 3;
-}
-
-.hero-ring-decor {
-    position: absolute;
-    width: 365px;
-    height: 365px;
-    border-radius: 50%;
-    border: 2px dashed rgba(255, 255, 255, 0.32);
-    animation: spinSlow 28s linear infinite;
-    z-index: 1;
-}
-
-/* =========================================
-   EVENT CARDS & CATEGORY PILLS
-   ========================================= */
-.card-event {
-    border: 1px solid rgba(183, 161, 245, 0.28);
-    border-radius: 18px;
-    background-color: #FFFFFF;
-    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease;
     overflow: hidden;
 }
 
-.card-event:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 18px 35px -10px rgba(87, 34, 166, 0.18);
+.ek-blob-violet {
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(109, 63, 224, 0.72) 0%, rgba(109, 63, 224, 0) 70%);
+    filter: blur(48px);
+    top: -90px;
+    right: 6%;
+    pointer-events: none;
+    animation: ek-blob-drift 9s ease-in-out infinite;
 }
 
-.card-event-poster-wrap {
-    height: 205px;
-    overflow: hidden;
+.ek-blob-orange {
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 107, 44, 0.52) 0%, rgba(255, 107, 44, 0) 70%);
+    filter: blur(52px);
+    bottom: -60px;
+    right: 22%;
+    pointer-events: none;
+    animation: ek-blob-drift 11s ease-in-out infinite reverse;
+}
+
+.ek-blob-deep {
+    position: absolute;
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(138, 92, 246, 0.42) 0%, rgba(43, 15, 107, 0) 70%);
+    filter: blur(45px);
+    bottom: 10%;
+    left: -80px;
+    pointer-events: none;
+    animation: ek-blob-drift 13s ease-in-out infinite;
+}
+
+.ek-hero-ticket-wrap {
+    transform: rotate(-5deg);
+    transform-origin: top center;
+    animation: ek-ticket-drop-swing 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transition: transform 0.3s ease;
+}
+
+.ek-hero-ticket-wrap:hover {
+    transform: rotate(-2deg) scale(1.02);
+}
+
+.ek-quota-stamp {
+    display: inline-block;
+    background: var(--orange);
+    color: #FFFFFF;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.85rem;
+    border-radius: 8px;
+    border: 2px dashed rgba(255, 255, 255, 0.75);
+    box-shadow: 0 6px 16px rgba(255, 107, 44, 0.45);
+    transform: rotate(6deg);
+}
+
+/* =========================================================
+   TICKET EVENT CARD (STUB + PERFORATION NOTCHES + HOVER MOTION)
+   ========================================================= */
+.ek-ticket-card {
+    display: flex;
+    flex-direction: row;
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-layered);
     position: relative;
-    background: linear-gradient(135deg, #5722A6 0%, #8238CF 100%);
+    overflow: hidden;
+    transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.26s ease;
 }
 
-.card-event-poster-wrap img {
+.ek-ticket-card:hover {
+    transform: translateY(-5px) rotate(-0.4deg);
+    box-shadow: 0 10px 24px rgba(43, 15, 107, 0.12),
+                0 26px 48px -12px rgba(43, 15, 107, 0.24);
+}
+
+.ek-ticket-stub {
+    flex: 0 0 116px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.25rem 0.75rem;
+    color: #FFFFFF;
+    position: relative;
+    background: linear-gradient(160deg, var(--stub-color, var(--violet)) 0%, var(--deep) 100%);
+}
+
+.ek-ticket-stub::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 50%);
+    pointer-events: none;
+}
+
+.ek-ticket-stub-day {
+    font-family: 'Poppins', sans-serif;
+    font-size: 2.1rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.ek-ticket-stub-month {
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.25rem;
+    opacity: 0.92;
+}
+
+.ek-ticket-body {
+    flex: 1 1 auto;
+    padding: 1.35rem 1.5rem;
+    border-left: 2px dashed rgba(109, 63, 224, 0.35);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.ek-ticket-body::before,
+.ek-ticket-body::after {
+    content: "";
+    position: absolute;
+    left: -13px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--lavender);
+    border: 1px solid var(--border-subtle);
+    z-index: 3;
+}
+
+.ek-ticket-body::before { top: -13px; }
+.ek-ticket-body::after { bottom: -13px; }
+
+.ek-ticket-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.72rem;
+    font-size: 0.73rem;
+    font-weight: 700;
+    font-family: 'Poppins', sans-serif;
+    border-radius: 6px;
+    border: 1px dashed currentColor;
+    letter-spacing: 0.02em;
+}
+
+.ek-section-perforation {
+    border: 0;
+    border-top: 2px dashed rgba(109, 63, 224, 0.28);
+    margin: 0;
+    position: relative;
+}
+
+/* =========================================================
+   RESPONSIVE <= 576PX (MIN 360PX)
+   ========================================================= */
+@media (max-width: 575.98px) {
+    .ek-ticket-card {
+        flex-direction: column;
+    }
+
+    .ek-ticket-stub {
+        flex: 0 0 auto;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 0.85rem 1.25rem;
+    }
+
+    .ek-ticket-stub-day { font-size: 1.55rem; }
+    .ek-ticket-stub-month { margin-top: 0; }
+
+    .ek-ticket-body {
+        border-left: none;
+        border-top: 2px dashed rgba(109, 63, 224, 0.35);
+        padding: 1.25rem;
+    }
+
+    .ek-ticket-body::before {
+        top: -13px;
+        left: -13px;
+    }
+
+    .ek-ticket-body::after {
+        top: -13px;
+        bottom: auto;
+        left: auto;
+        right: -13px;
+    }
+
+    .ek-hero-ticket-wrap {
+        transform: rotate(-2deg);
+    }
+}
+
+/* =========================================================
+   REDUCED MOTION SUPPORT
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+    .ek-motion {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+
+    .ek-hero-ticket-wrap {
+        animation: none !important;
+        transform: rotate(-3deg) !important;
+    }
+
+    .ek-blob-violet,
+    .ek-blob-orange,
+    .ek-blob-deep {
+        animation: none !important;
+    }
+
+    .btn-ek-glossy:hover::after {
+        animation: none !important;
+    }
+
+    .ek-ticket-card,
+    .ek-glass-card,
+    .btn-ek-glossy {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/* =========================================================
+   BOOTSTRAP & DARK MODE CONTROLS
+   ========================================================= */
+.text-ek-deep { color: var(--deep) !important; }
+.text-ek-violet { color: var(--violet) !important; }
+.text-ek-orange { color: var(--orange) !important; }
+.text-ek-muted { color: var(--text-muted) !important; }
+
+.form-control, .form-select {
+    background-color: var(--surface);
+    color: var(--ink);
+    border-color: var(--border-subtle);
+}
+
+.form-control:focus, .form-select:focus {
+    background-color: var(--surface);
+    color: var(--ink);
+    border-color: var(--violet);
+    box-shadow: 0 0 0 0.25rem rgba(109, 63, 224, 0.2);
+}
+
+.table { color: var(--ink); }
+
+.table thead th {
+    background-color: var(--surface-muted);
+    color: var(--text-muted);
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px dashed rgba(109, 63, 224, 0.3);
+}
+
+/* =========================================================
+   POSTER BANNER PADA KARTU TIKET
+   ========================================================= */
+.ek-ticket-card-with-poster {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-layered);
+    overflow: hidden;
+    transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.26s ease;
+}
+
+.ek-ticket-card-with-poster:hover {
+    transform: translateY(-5px) rotate(-0.35deg);
+    box-shadow: 0 10px 24px rgba(43, 15, 107, 0.12),
+                0 26px 48px -12px rgba(43, 15, 107, 0.24);
+}
+
+.ek-ticket-poster {
+    position: relative;
+    height: 175px;
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--stub-color, var(--violet)) 0%, var(--deep) 100%);
+    border-bottom: 2px dashed rgba(255, 255, 255, 0.35);
+}
+
+.ek-ticket-poster img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     transition: transform 0.45s ease;
 }
 
-.card-event:hover .card-event-poster-wrap img {
-    transform: scale(1.06);
+.ek-ticket-card-with-poster:hover .ek-ticket-poster img {
+    transform: scale(1.05);
 }
 
-.category-tile {
-    border-radius: 18px;
-    border: 1px solid rgba(183, 161, 245, 0.35);
-    transition: all 0.25s ease;
-}
-
-.category-tile:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 14px 28px -8px rgba(87, 34, 166, 0.18);
-}
-
-.gallery-tile {
-    border-radius: 18px;
-    overflow: hidden;
-    height: 220px;
-    position: relative;
-}
-
-.gallery-tile img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.4s ease;
-}
-
-.gallery-tile:hover img {
-    transform: scale(1.07);
-}
-
-/* =========================================
-   MOTION & DASHBOARD ELEMENTS
-   ========================================= */
-@keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(18px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes floatSlow {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-8px); }
-}
-
-@keyframes spinSlow {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
-
-.animate-fade-up {
-    opacity: 0;
-    animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.delay-1 { animation-delay: 0.08s; }
-.delay-2 { animation-delay: 0.16s; }
-.delay-3 { animation-delay: 0.24s; }
-.delay-4 { animation-delay: 0.32s; }
-.delay-5 { animation-delay: 0.40s; }
-
-.animate-float {
-    animation: floatSlow 3.6s ease-in-out infinite;
-}
-
-.stat-card {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid rgba(87, 34, 166, 0.1) !important;
-    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
-}
-
-.stat-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 16px 30px -10px rgba(87, 34, 166, 0.18) !important;
-}
-
-.stat-card::before {
+.ek-ticket-poster::after {
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    background: linear-gradient(90deg, var(--ek-primary), var(--ek-accent));
+    inset: 0;
+    background: linear-gradient(180deg, rgba(25, 7, 66, 0.15) 0%, rgba(25, 7, 66, 0.72) 100%);
+    pointer-events: none;
 }
 
-.stat-icon-box {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
+.ek-ticket-poster-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 0.9rem 1.15rem;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.45rem;
-}
-
-.dashboard-banner {
-    background: linear-gradient(125deg, #5722A6 0%, #8238CF 65%, #FF6B35 140%);
-    border-radius: 18px;
+    flex-direction: column;
+    justify-content: space-between;
     color: #FFFFFF;
-    position: relative;
+}
+
+.ek-ticket-card-with-poster .ek-ticket-split {
+    display: flex;
+    flex-direction: row;
+    flex: 1 1 auto;
+}
+
+.ek-ticket-desc-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--text-muted);
 }
 
-.chart-bar-fill {
-    transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
-    border-radius: 8px 8px 0 0;
-}
-
-.timeline-item {
-    position: relative;
-    padding-left: 1.5rem;
-    border-left: 2px solid #E5E7EB;
-}
-
-.timeline-item::before {
-    content: "";
-    position: absolute;
-    left: -6px;
-    top: 4px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background-color: var(--ek-accent);
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.22);
-}
-
-.stat-number {
-    font-family: 'Poppins', sans-serif;
-    font-weight: 800;
-    font-size: 2.2rem;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-}
-
-.stat-label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ek-secondary-text);
-}
-
-.text-gradient-accent {
-    background: linear-gradient(90deg, #FFD1B8 0%, #FF6B35 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-/* =========================================
-   GLOBAL BOOTSTRAP PURPLE THEME OVERRIDES
-   ========================================= */
-.btn-primary {
-    background-color: var(--ek-primary) !important;
-    border-color: var(--ek-primary) !important;
-    color: #FFFFFF !important;
-}
-
-.btn-primary:hover, .btn-primary:focus {
-    background-color: var(--ek-primary-hover) !important;
-    border-color: var(--ek-primary-hover) !important;
-}
-
-.btn-outline-primary {
-    color: var(--ek-primary) !important;
-    border-color: var(--ek-primary) !important;
-}
-
-.btn-outline-primary:hover {
-    background-color: var(--ek-primary) !important;
-    border-color: var(--ek-primary) !important;
-    color: #FFFFFF !important;
-}
-
-.text-primary {
-    color: var(--ek-primary) !important;
-}
-
-.bg-primary {
-    background-color: var(--ek-primary) !important;
-}
-
-.form-control:focus, .form-select:focus {
-    border-color: var(--ek-lavender);
-    box-shadow: 0 0 0 0.25rem rgba(130, 56, 207, 0.18);
-}
-
-.page-link {
-    color: var(--ek-primary);
-}
-
-.page-item.active .page-link {
-    background-color: var(--ek-primary);
-    border-color: var(--ek-primary);
-}
-
-/* =========================================
-   SCROLL REVEAL / IN-MOTION ANIMATIONS
-   ========================================= */
-.reveal-on-scroll {
-    opacity: 0;
-    transform: translateY(34px);
-    transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
-}
-
-.reveal-on-scroll.reveal-left {
-    transform: translateX(-38px);
-}
-
-.reveal-on-scroll.reveal-right {
-    transform: translateX(38px);
-}
-
-.reveal-on-scroll.reveal-zoom {
-    transform: scale(0.93) translateY(20px);
-}
-
-.reveal-on-scroll.is-visible {
-    opacity: 1;
-    transform: translate(0, 0) scale(1);
-}
-
-.reveal-delay-1 { transition-delay: 0.08s; }
-.reveal-delay-2 { transition-delay: 0.16s; }
-.reveal-delay-3 { transition-delay: 0.24s; }
-.reveal-delay-4 { transition-delay: 0.32s; }
-.reveal-delay-5 { transition-delay: 0.40s; }
-
-/* =========================================
-   DASHBOARD SUB-PAGES & TABLES POLISH
-   ========================================= */
-.dashboard-card {
-    background-color: #FFFFFF;
-    border: 1px solid rgba(183, 161, 245, 0.28);
-    border-radius: 18px;
-    box-shadow: 0 8px 24px -12px rgba(87, 34, 166, 0.12);
-}
-
-.table thead th {
-    background-color: var(--ek-soft-lavender);
-    color: var(--ek-secondary-text);
-    font-family: 'Poppins', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid rgba(183, 161, 245, 0.35);
-    padding-top: 0.85rem;
-    padding-bottom: 0.85rem;
-}
-
-.table tbody td {
-    padding-top: 0.9rem;
-    padding-bottom: 0.9rem;
-    border-color: rgba(183, 161, 245, 0.2);
-}
-
-.table-hover tbody tr:hover {
-    background-color: rgba(247, 244, 255, 0.65);
-}
-
-.nav-pills .nav-link.active {
-    background-color: var(--ek-primary) !important;
-    color: #FFFFFF !important;
-}
-
-.nav-pills .nav-link {
-    color: var(--ek-primary);
-    font-weight: 600;
+@media (max-width: 575.98px) {
+    .ek-ticket-card-with-poster .ek-ticket-split {
+        flex-direction: column;
+    }
+    .ek-ticket-poster {
+        height: 150px;
+    }
 }
